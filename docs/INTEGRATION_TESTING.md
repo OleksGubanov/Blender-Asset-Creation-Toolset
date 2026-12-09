@@ -1,20 +1,26 @@
-# Personal ACT integration test branch
+# Personal ACT working build
 
-Combined experimental features, each independently toggleable:
-- Collection Instance Offset (feature/collection-instance-offset at 179a3109592629ecbd202cf8c9bb26e8554c1bab)
-- Preserve Shared Meshes (feature/fbx-shared-mesh-materials at 9a0aae962482c3fafdd7ec807bfa8570449aa9d5)
-- FBX Texture Mode (feature/fbx-texture-export at 30a293f9f25f17ce4058320e9a5433825cc43b72)
+## Approved scope (2026-12-09)
 
-The FBX export call returns its actual operator status; optional shared-mesh statistics travel separately. This avoids interpreting a statistics dictionary as a Blender operator status when exporting with Collection Instance Offset. The offset helper runs the same export path and always restores temporary translations. Both options are off by default; the texture mode defaults to Reference Only. One-to-One hides Preserve Shared Meshes in both the panel and preferences, and Combine disables it.
+Only two independent additions to original ACT remain in this integration branch:
+- Collection Instance Offset (feature/collection-instance-offset at 179a3109592629ecbd202cf8c9bb26e8554c1bab).
+- Preserve Shared Meshes (feature/fbx-shared-mesh-materials at 9a0aae962482c3fafdd7ec807bfa8570449aa9d5).
 
-Test matrix: All-to-One, By Parent, By Collection, One-to-One; each texture mode; Shared Meshes off/on when available; By Collection with zero and nonzero instance offset, with and without Combine. Confirm original scene data and transforms restored. Check real FBX Geometry and material assignments and verify embedded Video Content and external Texture/Video references unchanged by postprocessing. Embedded data increases postprocessor peak RAM. Test Unity import with standalone textures and embedded images. Test OBJ/glTF offset and baseline behavior. The individual feature branches and master remain independent. This branch is for integration testing, not a release.
+Both default to off. One-to-One hides Preserve Shared Meshes; Combine disables it. The FBX operator returns its actual status separately from optional mesh optimization reports. The collection offset helper restores temporary translations. The integration report variable is initialized even when optimization is disabled.
 
-Prior owner tests in Blender 5.3.1 and Unity 6.3 LTS: shared meshes and independent source IDs worked on cube variants and real wall modules; additional populated unused slots caused a Blender C++ importer material override loss while Unity retained the used material and the Python importer expanded the shared mesh's slots. No automatic claim of full acceptance. The full integration matrix has not been run in Blender or Unity.
+FBX Texture Export and Reset Location are withdrawn from this working build: UI, properties, defaults, helper code, feature-only tests and feature-only documentation are removed. The original FBX texture path behavior and Apply logic are retained. The independent feature/fbx-texture-export and feature/export-reset-transforms branches and their history remain available as frozen experiments. Older saved JSON keys are ignored by the existing preferences loader. The master and all independent feature branches are unchanged.
 
-## Closed Normal Map metadata experiment
+## Confirmed workflow
 
-The owner validated embedded image extraction on real wall modules in Blender 5.3.1 and Unity 6.3 LTS. Marking six normal textures with TextureTypeUse=5 did not change Unity's observed Texture Type (Default, sRGB enabled). ACT also reported seven geometry records reduced to one with no split groups. The temporary writer override has been removed; the prior implementation of all three features is restored. See FBX_TEXTURE_MODE.md for the manual results and remaining limitations.
+- Marmoset baking: By Collection with Collection Instance Offset.
+- Individual Unity modules: One-to-One and native ACT Apply options.
+- Unity floor/assembly layout: By Collection, Unity target (not Pre-Rotated), Apply Rotation and Scale off, Collection Instance Offset and Preserve Shared Meshes on, Combine off; Unity Model Importer Bake Axis Conversion on. Owner reported successful linked-object export. Preserve pivot/orientation correspondence when replacing layout nodes with final prefabs.
+- Textures and final Unity materials are managed separately from FBX.
+- On Unity 6.3 LTS, some imported model sub-object thumbnails were blank; standalone prefabs created after unpacking had normal previews.
+- Collection Instances: geometry and hierarchy imported, but some repeated instances lacked assigned materials. Switching Preserve Shared Meshes and Bake Axis Conversion off did not help; Standard (Legacy) produced No Name material. Exact FBX connections have not yet been inspected; no collection-instance material fix is included.
 
-## Reset Location
+## Validation and remaining checks
 
-Fourth independent feature (feature/export-reset-transforms at 0f0f7d962a9c605f3847160fe9710fd052d51d2a), simplified after design review. All-to-One only, default off, disabled by Combine. Reset Rotation and Reset Scale removed; original Apply controls and complete axis/scale preparation restored. Temporary root location and delta location reset happens immediately before file export, with restoration in finally. Other modes, Collection Instance Offset, shared mesh optimization and texture modes are retained. Seven mock tests passed; full Blender/Unity integration remains untested. See EXPORT_RESET.md.
+Earlier tests in Blender 5.3.1 / Unity 6.3 LTS showed shared geometry and individual materials on cubes and real wall modules (seven geometry records reduced to one). Populated unused material slots can lead to different Blender importer behavior. The full runtime matrix is not certified. Verify ordinary FBX exports with both options off, each option independently, both together, Unity axis conversion, OBJ/glTF collection offset, scene restoration and the separate module/prefab orientation match.
+
+The experimental Normal Map TextureTypeUse hook was already reverted before this cleanup; Unity did not change the extracted normal PNG's Texture Type. See the frozen texture feature branch for its test history.

@@ -215,7 +215,6 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 	apply_rot_rotated: BoolProperty(name="", default=True, update=update_save_config)
 	apply_scale: BoolProperty(name="", default=True, update=update_save_config)
 	apply_loc: BoolProperty(name="", default=True, update=update_save_config)
-	reset_loc: BoolProperty(name="Reset Location", description="Temporarily move selected roots to the origin in All-to-One export", default=False, update=update_save_config)
 	use_collection_instance_offset: BoolProperty(name="Use Collection Instance Offset", description="Export each collection relative to its Instance Offset instead of the world origin", default=False, update=update_save_config)
 	set_custom_fbx_name: BoolProperty(name="", update=update_save_config)
 	custom_fbx_name: StringProperty(name="", update=update_save_config)
@@ -228,7 +227,6 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 	export_target_engine: EnumProperty(name="", items=EXPORT_TARGET_ENGINE_ITEMS, update=update_save_config)
 	# Custom Export Options props
 	export_custom_options: BoolProperty(name="", update=update_save_config)
-	fbx_texture_mode: EnumProperty(name="Texture Mode", items=FBX_TEXTURE_MODE_ITEMS, default="REFERENCE", update=update_save_config)
 	export_loose_edges: BoolProperty(name="", update=update_save_config)
 	export_tangent_space: BoolProperty(name="", update=update_save_config)
 	export_smoothing: EnumProperty(name="", items=EXPORT_SMOOTHING_ITEMS, update=update_save_config)
@@ -397,10 +395,6 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 						row = box.row(align=True)
 						row.label(text="Apply for Rotated Objects")
 						row.prop(self, "apply_rot_rotated")
-				if self.export_mode == "ALL":
-					row = box.row(align=True)
-					row.enabled = not self.export_combine_meshes
-					row.prop(self, "reset_loc")
 				row = box.row(align=True)
 				row.label(text="Delete All Materials")
 				row.prop(self, "delete_mats_before_export")
@@ -452,9 +446,6 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 						row = local_box.row(align=True)
 						row.label(text="    Custom Properties")
 						row.prop(self, "export_custom_props")
-						row = local_box.row(align=True)
-						row.label(text="    Texture Mode")
-						row.prop(self, "fbx_texture_mode", text="")
 					if self.export_format == "OBJ":
 						row = local_box.row(align=True)
 						row.label(text="    Separate By Mats")

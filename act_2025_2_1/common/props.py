@@ -65,7 +65,6 @@ class ACTAddonProps(bpy.types.PropertyGroup):
 	apply_rot_rotated: BoolProperty(description="Apply Rotation for Objects with not 0,0,0 rotation", default=True)
 	apply_scale: BoolProperty(description="Apply Scale for Exported Models", default=True)
 	apply_loc: BoolProperty(description="Apply Location for Exported Models", default=True)
-	reset_loc: BoolProperty(name="Reset Location", description="Temporarily move selected root objects to the origin for All-to-One export without changing mesh data", default=False)
 	use_collection_instance_offset: BoolProperty(name="Use Collection Instance Offset", description="Export each collection relative to its Instance Offset instead of the world origin", default=False)
 	set_custom_fbx_name: BoolProperty(description="Set Custom Name for FBX")
 	custom_fbx_name: StringProperty(name="", description="Custom Name for FBX")
@@ -77,7 +76,6 @@ class ACTAddonProps(bpy.types.PropertyGroup):
 	export_path: StringProperty(name="", description="Path for Export FBX", subtype="DIR_PATH")
 	#Custom Export Options props
 	export_custom_options: BoolProperty(description="Custom FBX Export Options")
-	fbx_texture_mode: EnumProperty(name="Texture Mode", items=FBX_TEXTURE_MODE_ITEMS, default="REFERENCE")
 	export_loose_edges: BoolProperty(name="", description="Loose Edges")
 	export_tangent_space: BoolProperty(name="", description="Tangent Space")
 	export_smoothing: EnumProperty(name="", items=EXPORT_SMOOTHING_ITEMS)

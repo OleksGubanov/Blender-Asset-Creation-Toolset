@@ -6,7 +6,6 @@ import sys
 from datetime import datetime
 
 from ..common import utils as common_utils
-from ..common import export_reset
 from . import utils
 
 # FBX/OBJ/GLTF export
@@ -72,26 +71,19 @@ class ACTExport(bpy.types.Operator):
 				x.select_set(False)
 		current_selected_obj = context.selected_objects
 
-		reset_location = export_reset.enabled(act)
-		if reset_location and not context.preferences.edit.use_global_undo:
-			self.report({"ERROR"}, "Reset export requires Global Undo")
-			return {"CANCELLED"}
-		undo_status = bpy.ops.ed.undo_push(message="FBX Bridge Export Prepare")
-		if reset_location and "FINISHED" not in undo_status:
-			self.report({"ERROR"}, "Cannot create undo step for Reset export")
-			return {"CANCELLED"}
+		bpy.ops.ed.undo_push(message="FBX Bridge Export Prepare")
 
 		use_offset = act.export_mode == "COLLECTION" and act.use_collection_instance_offset
 		try:
 			self.prepare_and_export(context, act, current_selected_obj, start_active_obj, path, name, incorrect_names,
-			                        preserve_shared, shared_mesh_groups, shared_mesh_reports, reset_location)
+			                        preserve_shared, shared_mesh_groups, shared_mesh_reports)
 		except Exception as err:
-			if not use_offset and not reset_location:
+			if not use_offset:
 				raise
 			# Restore the original scene using ACT's existing undo mechanism.
 			bpy.ops.ed.undo_push(message="")
 			bpy.ops.ed.undo()
-			self.report({"ERROR"}, f"{'Collection' if use_offset else 'Reset'} export failed: {err}")
+			self.report({"ERROR"}, f"Collection export failed: {err}")
 			return {"CANCELLED"}
 
 		# Show message about incorrect names
@@ -123,16 +115,9 @@ class ACTExport(bpy.types.Operator):
 		return {"FINISHED"}
 
 	def prepare_and_export(self, context, act, current_selected_obj, start_active_obj, path, name, incorrect_names,
-	                       preserve_shared, shared_mesh_groups, shared_mesh_reports, reset_location):
+	                       preserve_shared, shared_mesh_groups, shared_mesh_reports):
 		def export_one(filename):
-			status = utils.export_model(path, filename, shared_mesh_groups, shared_mesh_reports)
-			if reset_location and "FINISHED" not in status:
-				raise RuntimeError(f"Exporter cancelled for {filename}")
-			return status
-
-		# Validate before mutating the scene. Translation happens only at export.
-		if reset_location:
-			export_reset.roots_for_reset(current_selected_obj)
+			return utils.export_model(path, filename, shared_mesh_groups, shared_mesh_reports)
 
 		# Undoable operations
 		allow_multi_users = (act.export_format == "FBX" and act.export_target_engine == "UNITY"
@@ -261,9 +246,8 @@ class ACTExport(bpy.types.Operator):
 			if name != prefilter_name:
 				incorrect_names.append(prefilter_name)
 
-			# Reset location only after the original ACT preparation.
-			with export_reset.temporary_locations(context, current_selected_obj, reset_location):
-				export_one(name)
+			# Export FBX/OBJ/GLTF
+			export_one(name)
 
 		# Export by parents
 		if act.export_mode in {"PARENT", "INDIVIDUAL"}:

@@ -86,11 +86,6 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 			row = layout.row()
 			row.prop(act, "use_collection_instance_offset")
 
-		if act.export_mode == "ALL":
-			row = layout.row()
-			row.enabled = not act.export_combine_meshes
-			row.prop(act, "reset_loc")
-
 		row = layout.row()
 		row.prop(act, "delete_mats_before_export", text="Delete All Materials")
 
@@ -148,10 +143,6 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 				row = box.row(align=True)
 				row.label(text=" Custom Properties")
 				row.prop(act, "export_custom_props")
-
-				row = box.row(align=True)
-				row.label(text=" Texture Mode")
-				row.prop(act, "fbx_texture_mode", text="")
 
 			if act.export_format == "OBJ":
 				row = box.row(align=True)

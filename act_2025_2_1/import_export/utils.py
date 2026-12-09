@@ -1,15 +1,6 @@
 import bpy
 
 
-def fbx_texture_options(mode):
-	"""Map ACT texture policy to the stock FBX operator; no custom file copying."""
-	return {
-		"REFERENCE": {"path_mode": "AUTO", "embed_textures": False},
-		"COPY": {"path_mode": "COPY", "embed_textures": False},
-		"EMBED": {"path_mode": "COPY", "embed_textures": True},
-	}[mode]
-
-
 def export_model_with_offset(context, path, name, offset, shared_mesh_groups=None, shared_mesh_reports=None):
 	"""Translate selected objects in world space only for this export."""
 	objects = list(context.selected_objects)
@@ -121,7 +112,6 @@ def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 		export_fbx_params["add_leaf_bones"] = act.export_add_leaf_bones
 		export_fbx_params["use_armature_deform_only"] = act.export_only_deform_bones
 		export_fbx_params["colors_type"] = act.export_vc_color_space
-		export_fbx_params.update(fbx_texture_options(act.fbx_texture_mode))
 
 	allowed_args = bpy.ops.export_scene.fbx.get_rna_type().properties.keys()
 	export_params = {k: v for k, v in export_fbx_params.items() if k in allowed_args}
@@ -129,9 +119,9 @@ def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 
 	# Keep Blender's operator status separate from the optional optimization report.
 	# Collection Instance Offset uses the status to detect export cancellation.
+	result = None
 	if shared_mesh_groups is not None:
 		filename = export_params["filepath"]
-		result = None
 		if "FINISHED" not in status:
 			result = {"file": filename, "error": "FBX exporter did not finish"}
 		elif shared_mesh_groups:
