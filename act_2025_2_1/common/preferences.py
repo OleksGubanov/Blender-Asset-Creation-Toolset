@@ -8,7 +8,6 @@ from bpy.props import (
 
 from . import utils
 from . import config_json
-from . import export_reset
 from .constants import *
 
 PANELS_TO_UPDATE = {
@@ -216,9 +215,7 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 	apply_rot_rotated: BoolProperty(name="", default=True, update=update_save_config)
 	apply_scale: BoolProperty(name="", default=True, update=update_save_config)
 	apply_loc: BoolProperty(name="", default=True, update=update_save_config)
-	reset_rot: BoolProperty(name="Rotation", description="Reset root rotation before export without baking its original rotation", default=False, update=update_save_config)
-	reset_scale: BoolProperty(name="Scale", description="Reset root scale before export without baking its original scale", default=False, update=update_save_config)
-	reset_loc: BoolProperty(name="Location", description="Reset root location before export", default=False, update=update_save_config)
+	reset_loc: BoolProperty(name="Reset Location", description="Temporarily move selected roots to the origin in All-to-One export", default=False, update=update_save_config)
 	set_custom_fbx_name: BoolProperty(name="", update=update_save_config)
 	custom_fbx_name: StringProperty(name="", update=update_save_config)
 	delete_mats_before_export: BoolProperty(name="", update=update_save_config)
@@ -375,16 +372,28 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 				row = box.row(align=True)
 				row.label(text="Apply")
 				if self.export_format in {"FBX", "GLTF"}:
-					export_reset.draw_apply_toggle(row, self, "apply_rot", 0, "Rotation")
-					export_reset.draw_apply_toggle(row, self, "apply_scale", 1, "Scale")
+					if self.apply_rot:
+						row.prop(self, "apply_rot", text="Rotation", icon="CHECKBOX_HLT")
+					else:
+						row.prop(self, "apply_rot", text="Rotation", icon="CHECKBOX_DEHLT")
+					if self.apply_scale:
+						row.prop(self, "apply_scale", text="Scale", icon="CHECKBOX_HLT")
+					else:
+						row.prop(self, "apply_scale", text="Scale", icon="CHECKBOX_DEHLT")
 				if self.export_mode in {"INDIVIDUAL", "PARENT"}:
-					export_reset.draw_apply_toggle(row, self, "apply_loc", 2, "Location")
+					if self.apply_loc:
+						row.prop(self, "apply_loc", text="Location", icon="CHECKBOX_HLT")
+					else:
+						row.prop(self, "apply_loc", text="Location", icon="CHECKBOX_DEHLT")
 				if self.export_format == "FBX":
 					if self.apply_rot and self.export_mode == "PARENT" and self.export_target_engine != "UNITY":
 						row = box.row(align=True)
 						row.label(text="Apply for Rotated Objects")
 						row.prop(self, "apply_rot_rotated")
-				export_reset.draw_reset(box, self, preferences=True)
+				if self.export_mode == "ALL":
+					row = box.row(align=True)
+					row.enabled = not self.export_combine_meshes
+					row.prop(self, "reset_loc")
 				row = box.row(align=True)
 				row.label(text="Delete All Materials")
 				row.prop(self, "delete_mats_before_export")

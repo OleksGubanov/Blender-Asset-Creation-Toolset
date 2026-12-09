@@ -34,8 +34,6 @@
     "apply_rot_rotated": true,
     "apply_scale": true,
     "apply_loc": true,
-    "reset_rot": false,
-    "reset_scale": false,
     "reset_loc": false,
     "set_custom_fbx_name": false,
     "custom_fbx_name": "",
