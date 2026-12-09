@@ -381,7 +381,13 @@ class ACTExport(bpy.types.Operator):
 			merged = sum(r.get("merged", 0) for r in shared_mesh_reports)
 			split = sum(r.get("split_groups", 0) for r in shared_mesh_reports)
 			errors = sum("error" in r for r in shared_mesh_reports)
+			repaired = sum(r.get("added_material_links", 0) for r in shared_mesh_reports)
+			repair_errors = sum(bool(r.get("repair_error")) for r in shared_mesh_reports)
 			message = f"FBX: removed {merged} duplicate mesh records"
+			if repaired:
+				message += f"; restored {repaired} material links"
+			if repair_errors:
+				message += f"; material repair failed in {repair_errors} file(s) (native FBX kept)"
 			if split:
 				message += f"; {split} source group(s) still split"
 			if errors:

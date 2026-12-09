@@ -65,25 +65,21 @@ def export_fbx(path, name, shared_mesh_groups=None):
 
 	allowed_args = bpy.ops.export_scene.fbx.get_rna_type().properties.keys()
 	export_params = {k: v for k, v in export_fbx_params.items() if k in allowed_args}
+	instance_plan = preparation_error = None
+	if shared_mesh_groups is not None:
+		from . import fbx_instance_material_repair as instance_repair
+		shared_mesh_groups, instance_plan, preparation_error = instance_repair.prepare_export(
+			bpy.context, shared_mesh_groups)
 	status = bpy.ops.export_scene.fbx(**export_params)
 
-	# Only optimize a successfully written file. No changes to scene data here.
+	# Only postprocess a successfully written file; keep the existing report API.
 	if shared_mesh_groups is not None:
 		filename = export_params["filepath"]
 		if "FINISHED" not in status:
 			return {"file": filename, "error": "FBX exporter did not finish"}
-		if not shared_mesh_groups:
-			return None
-		try:
-			from .fbx_shared_meshes import optimize_file
-			result = optimize_file(filename, shared_mesh_groups)
-			result["file"] = filename
-			print("[ACT Preserve Shared Meshes]", result)
-			return result
-		except Exception as exc:
-			# A failed post-pass must not replace the original FBX or interrupt ACT undo.
-			print("[ACT Preserve Shared Meshes] Original FBX kept:", filename, exc)
-			return {"file": filename, "error": str(exc)}
+		return instance_repair.postprocess_file(filename, shared_mesh_groups,
+		                                        instance_plan, preparation_error)
+
 
 
 def export_obj(path, name):

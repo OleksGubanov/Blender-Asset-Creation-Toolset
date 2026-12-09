@@ -220,7 +220,7 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 	delete_mats_before_export: BoolProperty(name="", update=update_save_config)
 	triangulate_before_export: BoolProperty(name="", update=update_save_config)
 	fbx_preserve_shared_meshes: BoolProperty(name="Preserve Shared Meshes", default=False, update=update_save_config,
-		description="Experimental FBX optimization for linked mesh data with individual materials")
+		description="Preserve linked FBX geometry and individual materials; repair missing instance material links in static Unity By Collection exports")
 	custom_export_path: BoolProperty(name="", update=update_save_config)
 	export_path: StringProperty(name="", subtype="DIR_PATH", update=update_save_config)
 	export_target_engine: EnumProperty(name="", items=EXPORT_TARGET_ENGINE_ITEMS, update=update_save_config)
