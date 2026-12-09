@@ -78,6 +78,42 @@ class InstanceTests(unittest.TestCase):
         settings.export_mode = "ALL"
         self.assertFalse(fix.visible(settings))
 
+    def test_evaluated_materials_keep_object_overrides(self):
+        a, b, c, d = (NS(name=n) for n in ("A", "B", "C", "D"))
+        source = NS(material_slots=[NS(link="DATA", material=a),
+                                    NS(link="OBJECT", material=b)])
+        evaluated = NS(materials=[c, d, a])
+        self.assertEqual(fix.effective_evaluated_materials(source, evaluated), (c, b, a))
+        self.assertEqual(evaluated.materials, [c, d, a])
+        self.assertEqual(fix.effective_evaluated_materials(source, NS(materials=[c])), (c,))
+
+    def test_disabled_modifiers_use_original_mesh(self):
+        mesh = object()
+        materials = (object(),)
+        source = NS(data=mesh, modifiers=[NS(show_viewport=False)])
+        owned = []
+        self.assertEqual(fix.prepare_source_mesh(source, materials, None, owned),
+                         (mesh, materials))
+        self.assertEqual(owned, [])
+
+    def test_active_modifier_snapshots_evaluated_mesh(self):
+        from unittest.mock import Mock, patch
+        source_mesh, evaluated_mesh = object(), NS(materials=[NS(name="Evaluated")])
+        evaluated = NS(is_evaluated=True)
+        source = NS(data=source_mesh, modifiers=[NS(show_viewport=True)],
+                    material_slots=[], evaluated_get=Mock(return_value=evaluated))
+        depsgraph = object()
+        meshes = NS(new_from_object=Mock(return_value=evaluated_mesh))
+        owned = []
+        with patch.dict(sys.modules, {"bpy": NS(data=NS(meshes=meshes))}):
+            mesh, materials = fix.prepare_source_mesh(source, (), depsgraph, owned)
+        self.assertIs(mesh, evaluated_mesh)
+        self.assertIs(source.data, source_mesh)
+        self.assertEqual(materials, tuple(evaluated_mesh.materials))
+        self.assertEqual(owned, [evaluated_mesh])
+        meshes.new_from_object.assert_called_once_with(
+            evaluated, preserve_all_data_layers=True, depsgraph=depsgraph)
+
     def test_matrix_validation(self):
         a = [[float(i == j) for j in range(4)] for i in range(4)]
         b = [r[:] for r in a]
