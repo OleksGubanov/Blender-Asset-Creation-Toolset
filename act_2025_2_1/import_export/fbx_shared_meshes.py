@@ -3,7 +3,8 @@
 
 Only merge static Mesh Geometry records from the same source mesh, with equal
 exported geometry and equal per-polygon material indices. Model/material links
-and all non-geometry property bytes are preserved. No Blender API dependency.
+and all non-geometry property bytes are preserved. Restore the original Mesh ID
+name on a fully merged group when unambiguous. No Blender API dependency.
 """
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -168,11 +169,11 @@ class Document:
 
 
 def source_groups(objects):
-    """Snapshot names and source identities BEFORE ACT makes data single-user."""
+    """Snapshot object names, source Mesh identities and exact names before preparation."""
     names = defaultdict(list)
     for obj in objects:
         if obj.type == 'MESH' and obj.data is not None:
-            names[obj.name].append(obj.data.as_pointer())
+            names[obj.name].append((obj.data.as_pointer(), obj.data.name))
     groups = {name: ids[0] for name, ids in names.items() if len(ids) == 1}
     counts = Counter(groups.values())
     return {name: group for name, group in groups.items() if counts[group] > 1}
@@ -323,10 +324,39 @@ def optimize_document(doc, groups):
         count = matches[0].child(b'Count')
         set_count(count, count.values()[0] - len(replacement))
 
+    # Restore the source datablock name only after a complete, actual merge.
+    # Never strip numeric suffixes: they may be legitimate source names.
+    # Leave split/unsupported groups and unrelated geometry names alone.
+    remaining = {uid: geom for uid, geom in meshes.items() if uid not in replacement}
+    remaining_names = Counter(geom.values()[1] for geom in remaining.values())
+    merged_owners = set(replacement.values())
+    renamed = 0
+    for group, ids in source_meshes.items():
+        survivors = {replacement.get(uid, uid) for uid in ids}
+        if len(survivors) != 1:
+            continue
+        uid = next(iter(survivors))
+        if uid not in merged_owners:
+            continue
+        geom = remaining[uid]
+        old_name = geom.values()[1]
+        suffix = b'\x00\x01Geometry'
+        if not old_name.endswith(suffix):
+            continue
+        desired = group[1].encode('utf-8') + suffix
+        if desired == old_name or remaining_names[desired]:
+            continue
+        # Only the name field of the surviving Geometry header changes.
+        # Connections reference its numeric UID, which remains unchanged.
+        geom.props = scalar(uid, desired, b'Mesh')
+        remaining_names[old_name] -= 1
+        remaining_names[desired] += 1
+        renamed += 1
+
     split = [g for g, ids in source_meshes.items()
              if len({replacement.get(uid, uid) for uid in ids}) > 1]
     return {'before': before, 'after': before - len(replacement),
-            'merged': len(replacement), 'split_groups': len(split),
+            'merged': len(replacement), 'renamed': renamed, 'split_groups': len(split),
             'split_objects': sorted(n for g in split for n in exported_names[g]),
             'skips': dict(skips)}
 

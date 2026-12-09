@@ -58,7 +58,7 @@ def fixture(version=7400, indices=None, vertices=None, mats=None, extra=(), mapp
     doc = Document(version, [n(b'Definitions', children=[i(b'Count', len(objects)),
                    n(b'ObjectType', b'Geometry', children=[i(b'Count', count)])]),
                    n(b'Objects', children=objects), n(b'Connections', children=conns)])
-    return doc, {'Cube%d' % j: 1 for j in range(count)}
+    return doc, {'Cube%d' % j: (1, 'mesh10') for j in range(count)}
 
 
 def data(doc):
@@ -135,7 +135,7 @@ class SharedTests(unittest.TestCase):
 
     def test_different_source_identity(self):
         d, g = fixture()
-        g['Cube1'] = 2
+        g['Cube1'] = (2, 'mesh11')
         r, _ = self.run_fixture(d, g)
         self.assertEqual(r['after'], 2)
 
@@ -191,12 +191,45 @@ class SharedTests(unittest.TestCase):
         self.assertEqual(optimize_document(doc, g)['after'], 1)
         self.assertEqual(optimize_document(doc, g)['merged'], 0)
 
+    def test_restore_exact_source_name_after_merge(self):
+        for version in (7400, 7500):
+            with self.subTest(version=version):
+                d, g = fixture(version)
+                g = {name: (1, 'Wall_\u00e9.007') for name in g}
+                r, out = self.run_fixture(d, g)
+                self.assertEqual((r['after'], r['renamed']), (1, 1))
+                geometry = next(x for x in out.root(b'Objects').children if x.name == b'Geometry')
+                self.assertEqual(geometry.values(), [10, 'Wall_\u00e9.007'.encode('utf-8')+b'\0\1Geometry', b'Mesh'])
+                original = next(x for x in d.root(b'Objects').children if x.name == b'Geometry')
+                self.assertEqual([record_signature(x) for x in geometry.children],
+                                 [record_signature(x) for x in original.children])
+                self.assertEqual(optimize_document(out, g)['renamed'], 0)
+
+    def test_restore_source_name_does_not_collide(self):
+        d, g = fixture()
+        g = {name: (1, 'mesh11') for name in g}
+        g['Cube1'] = (2, 'mesh11')
+        r, out = self.run_fixture(d, g)
+        self.assertEqual((r['after'], r['renamed']), (2, 0))
+        self.assertEqual([x.values()[1] for x in out.root(b'Objects').children if x.name == b'Geometry'],
+                         [b'mesh10\0\1Geometry', b'mesh11\0\1Geometry'])
+
+    def test_split_group_keeps_geometry_names(self):
+        d, g = fixture(vertices=[1, 2, 1, 1])
+        g = {name: (1, 'Original') for name in g}
+        r, out = self.run_fixture(d, g)
+        self.assertEqual((r['after'], r['renamed'], r['split_groups']), (2, 0, 1))
+        self.assertEqual([x.values()[1] for x in out.root(b'Objects').children if x.name == b'Geometry'],
+                         [b'mesh10\0\1Geometry', b'mesh11\0\1Geometry'])
+
     def test_groups_snapshot(self):
         from types import SimpleNamespace as NS
-        a = NS(as_pointer=lambda: 1)
-        b = NS(as_pointer=lambda: 2)
+        a = NS(as_pointer=lambda: 1, name='Original.003')
+        b = NS(as_pointer=lambda: 2, name='Other')
         objs = [NS(type='MESH', name=n, data=m) for n, m in [('A', a), ('B', a), ('C', b)]]
-        self.assertEqual(source_groups(objs), {'A': 1, 'B': 1})
+        groups = source_groups(objs)
+        a.name = 'Temporary'
+        self.assertEqual(groups, {'A': (1, 'Original.003'), 'B': (1, 'Original.003')})
 
 
 if __name__ == '__main__':

@@ -17,6 +17,7 @@ bpy.ops.mesh.primitive_cube_add()
 base = bpy.context.object
 base.name = 'Cube_Base'
 mesh = base.data
+mesh.name = 'ACT_Shared_Source.007'
 materials = [bpy.data.materials.new(n) for n in ['Main', 'Second', 'Main_T1', 'Second_T2', 'Unused']]
 mesh.materials.append(materials[0])
 mesh.materials.append(materials[1])
@@ -63,6 +64,9 @@ with tempfile.TemporaryDirectory() as tmp:
         stats = optimize_file(p, source_groups(objects))
         after = Document.read(p.read_bytes())
         assert stats['after'] == 1, (case, stats)
+        if stats['merged']:
+            geometry = next(n for n in after.root(b'Objects').children if n.name == b'Geometry' and n.values()[2] == b'Mesh')
+            assert geometry.values()[1] == mesh.name.encode('utf-8') + b'\0\1Geometry', (case, geometry.values())
         assert material_edges(before) == material_edges(after), case
         assert snapshot() == expected, 'Source scene changed'
         print('[ACT real FBX smoke]', case, stats)
