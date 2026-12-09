@@ -14,14 +14,21 @@ class VIEW3D_PT_act_rename_tools_panel(bpy.types.Panel):
 	@classmethod
 	def poll(cls, context):
 		prefs = context.preferences.addons[package_name].preferences
-		return (context.object is not None and context.active_object is not None
-		        and context.mode in {"OBJECT", "EDIT_ARMATURE"} and prefs.renaming_enable)
+		return prefs.renaming_enable and (
+		    context.mode == "OBJECT" or
+		    (context.mode == "EDIT_ARMATURE" and context.active_object is not None))
 
 	def draw(self, context):
 		act = context.scene.act
 		layout = self.layout
 
 		if context.mode == "OBJECT":
+			box = layout.box()
+			box.label(text="Collection Instances (All File)")
+			box.operator(operators.SyncInstanceNames.bl_idname)
+			if context.active_object is None:
+				return
+
 			box = layout.box()
 			row = box.row()
 			row.label(text="Numbering Objects")

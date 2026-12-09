@@ -161,11 +161,38 @@ class RenameBones(bpy.types.Operator):
 		return {"FINISHED"}
 
 
+class SyncInstanceNames(bpy.types.Operator):
+	"""Sync local Collection Instance names with their source collections in the entire blend file, keeping valid names and unique .001 suffixes"""
+	bl_idname = "object.act_sync_instance_names"
+	bl_label = "Sync Instance Names"
+	bl_options = {"REGISTER", "UNDO"}
+
+	@classmethod
+	def poll(cls, context):
+		return context.mode == "OBJECT"
+
+	def execute(self, context):
+		from .instance_names import sync_instance_names
+
+		try:
+			changes = sync_instance_names(bpy.data.objects)
+		except Exception as exc:
+			self.report({"ERROR"}, str(exc))
+			return {"CANCELLED"}
+
+		if changes:
+			self.report({"INFO"}, f"Renamed {len(changes)} collection instance(s) in this file")
+		else:
+			self.report({"INFO"}, "Collection instance names are already synchronized")
+		return {"FINISHED"}
+
+
 classes = (
 	Numbering,
 	RenameBones,
 	AddLODToObjName,
 	RemoveLODFromObjName,
+	SyncInstanceNames,
 )
 
 
