@@ -96,6 +96,11 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 		row = layout.row()
 		row.prop(act, "triangulate_before_export", text="Triangulate Meshes")
 
+		if act.export_format == "FBX" and act.export_mode != "INDIVIDUAL":
+			row = layout.row()
+			row.enabled = not act.export_combine_meshes
+			row.prop(act, "fbx_preserve_shared_meshes")
+
 		if act.export_mode == "ALL":
 			box = layout.box()
 			row = box.row()
@@ -138,6 +143,10 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 				row = box.row(align=True)
 				row.label(text=" Custom Properties")
 				row.prop(act, "export_custom_props")
+
+				row = box.row(align=True)
+				row.label(text=" Texture Mode")
+				row.prop(act, "fbx_texture_mode", text="")
 
 			if act.export_format == "OBJ":
 				row = box.row(align=True)

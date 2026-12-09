@@ -220,11 +220,14 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 	custom_fbx_name: StringProperty(name="", update=update_save_config)
 	delete_mats_before_export: BoolProperty(name="", update=update_save_config)
 	triangulate_before_export: BoolProperty(name="", update=update_save_config)
+	fbx_preserve_shared_meshes: BoolProperty(name="Preserve Shared Meshes", default=False, update=update_save_config,
+		description="Experimental FBX optimization for linked mesh data with individual materials")
 	custom_export_path: BoolProperty(name="", update=update_save_config)
 	export_path: StringProperty(name="", subtype="DIR_PATH", update=update_save_config)
 	export_target_engine: EnumProperty(name="", items=EXPORT_TARGET_ENGINE_ITEMS, update=update_save_config)
 	# Custom Export Options props
 	export_custom_options: BoolProperty(name="", update=update_save_config)
+	fbx_texture_mode: EnumProperty(name="Texture Mode", items=FBX_TEXTURE_MODE_ITEMS, default="REFERENCE", update=update_save_config)
 	export_loose_edges: BoolProperty(name="", update=update_save_config)
 	export_tangent_space: BoolProperty(name="", update=update_save_config)
 	export_smoothing: EnumProperty(name="", items=EXPORT_SMOOTHING_ITEMS, update=update_save_config)
@@ -403,6 +406,10 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 				row = box.row(align=True)
 				row.label(text="Triangulate Meshes")
 				row.prop(self, "triangulate_before_export")
+				if self.export_format == "FBX" and self.export_mode != "INDIVIDUAL":
+					row = box.row()
+					row.enabled = not self.export_combine_meshes
+					row.prop(self, "fbx_preserve_shared_meshes")
 				if self.export_mode == "ALL":
 					local_box = box.box()
 					row = local_box.row(align=True)
@@ -440,6 +447,9 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 						row = local_box.row(align=True)
 						row.label(text="    Custom Properties")
 						row.prop(self, "export_custom_props")
+						row = local_box.row(align=True)
+						row.label(text="    Texture Mode")
+						row.prop(self, "fbx_texture_mode", text="")
 					if self.export_format == "OBJ":
 						row = local_box.row(align=True)
 						row.label(text="    Separate By Mats")

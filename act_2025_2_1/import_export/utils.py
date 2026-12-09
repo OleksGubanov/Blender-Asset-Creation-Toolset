@@ -1,7 +1,16 @@
 import bpy
 
 
-def export_model_with_offset(context, path, name, offset):
+def fbx_texture_options(mode):
+	"""Map ACT texture policy to the stock FBX operator; no custom file copying."""
+	return {
+		"REFERENCE": {"path_mode": "AUTO", "embed_textures": False},
+		"COPY": {"path_mode": "COPY", "embed_textures": False},
+		"EMBED": {"path_mode": "COPY", "embed_textures": True},
+	}[mode]
+
+
+def export_model_with_offset(context, path, name, offset, shared_mesh_groups=None, shared_mesh_reports=None):
 	"""Translate selected objects in world space only for this export."""
 	objects = list(context.selected_objects)
 	selected = set(objects)
@@ -41,19 +50,21 @@ def export_model_with_offset(context, path, name, offset):
 			if any(abs(obj.matrix_world[i][j] - expected[i][j]) > 1e-4
 			       for i in range(4) for j in range(4)):
 				raise RuntimeError(f"Cannot apply Collection Instance Offset to {obj.name}")
-		if "FINISHED" not in export_model(path, name):
+		status = export_model(path, name, shared_mesh_groups, shared_mesh_reports)
+		if "FINISHED" not in status:
 			raise RuntimeError(f"Exporter cancelled for {name}")
+		return status
 	finally:
 		for obj, location in locations.items():
 			obj.location = location
 		context.view_layer.update()
 
 # Export Model
-def export_model(path, name):
+def export_model(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 	act = bpy.context.scene.act
 
 	if act.export_format == "FBX":
-		return export_fbx(path, name)
+		return export_fbx(path, name, shared_mesh_groups, shared_mesh_reports)
 
 	if act.export_format == "OBJ":
 		return export_obj(path, name)
@@ -62,7 +73,7 @@ def export_model(path, name):
 		return export_gltf(path, name)
 
 
-def export_fbx(path, name):
+def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 	act = bpy.context.scene.act
 
 	# Defaults for UNITY_PRE_ROTATED
@@ -110,10 +121,31 @@ def export_fbx(path, name):
 		export_fbx_params["add_leaf_bones"] = act.export_add_leaf_bones
 		export_fbx_params["use_armature_deform_only"] = act.export_only_deform_bones
 		export_fbx_params["colors_type"] = act.export_vc_color_space
+		export_fbx_params.update(fbx_texture_options(act.fbx_texture_mode))
 
 	allowed_args = bpy.ops.export_scene.fbx.get_rna_type().properties.keys()
 	export_params = {k: v for k, v in export_fbx_params.items() if k in allowed_args}
-	return bpy.ops.export_scene.fbx(**export_params)
+	status = bpy.ops.export_scene.fbx(**export_params)
+
+	# Keep Blender's operator status separate from the optional optimization report.
+	# Collection Instance Offset uses the status to detect export cancellation.
+	if shared_mesh_groups is not None:
+		filename = export_params["filepath"]
+		result = None
+		if "FINISHED" not in status:
+			result = {"file": filename, "error": "FBX exporter did not finish"}
+		elif shared_mesh_groups:
+			try:
+				from .fbx_shared_meshes import optimize_file
+				result = optimize_file(filename, shared_mesh_groups)
+				result["file"] = filename
+				print("[ACT Preserve Shared Meshes]", result)
+			except Exception as exc:
+				print("[ACT Preserve Shared Meshes] Original FBX kept:", filename, exc)
+				result = {"file": filename, "error": str(exc)}
+		if result is not None and shared_mesh_reports is not None:
+			shared_mesh_reports.append(result)
+	return status
 
 
 def export_obj(path, name):
