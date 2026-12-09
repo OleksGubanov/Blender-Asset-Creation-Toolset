@@ -158,7 +158,7 @@ class ACTExport(bpy.types.Operator):
 			# Processing only objects without linked data
 			if (act.export_format == "FBX" and act.export_target_engine == "UNITY") or act.export_format == "GLTF":
 				if not (obj.type == "MESH" and obj.data.users > 1):
-						if not any(reset) or apply_rot or apply_scale:
+					if not any(reset) or apply_rot or apply_scale:
 						bpy.ops.object.transform_apply(location=False, rotation=apply_rot, scale=apply_scale)
 			else:
 				# Apply scale
