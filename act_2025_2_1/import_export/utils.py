@@ -115,24 +115,22 @@ def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 
 	allowed_args = bpy.ops.export_scene.fbx.get_rna_type().properties.keys()
 	export_params = {k: v for k, v in export_fbx_params.items() if k in allowed_args}
+	instance_plan = preparation_error = None
+	if shared_mesh_groups is not None:
+		from . import fbx_instance_material_repair as instance_repair
+		shared_mesh_groups, instance_plan, preparation_error = instance_repair.prepare_export(
+			bpy.context, shared_mesh_groups)
 	status = bpy.ops.export_scene.fbx(**export_params)
 
-	# Keep Blender's operator status separate from the optional optimization report.
-	# Collection Instance Offset uses the status to detect export cancellation.
+	# Preserve the native operator status for Collection Instance Offset.
 	result = None
 	if shared_mesh_groups is not None:
 		filename = export_params["filepath"]
 		if "FINISHED" not in status:
 			result = {"file": filename, "error": "FBX exporter did not finish"}
-		elif shared_mesh_groups:
-			try:
-				from .fbx_shared_meshes import optimize_file
-				result = optimize_file(filename, shared_mesh_groups)
-				result["file"] = filename
-				print("[ACT Preserve Shared Meshes]", result)
-			except Exception as exc:
-				print("[ACT Preserve Shared Meshes] Original FBX kept:", filename, exc)
-				result = {"file": filename, "error": str(exc)}
+		else:
+			result = instance_repair.postprocess_file(filename, shared_mesh_groups,
+			                                        instance_plan, preparation_error)
 		if result is not None and shared_mesh_reports is not None:
 			shared_mesh_reports.append(result)
 	return status
