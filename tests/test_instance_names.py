@@ -36,6 +36,31 @@ class InstanceNameTests(unittest.TestCase):
         self.assertEqual(hidden.instance_collection.name, 'Wall_T3')
         self.assertEqual(rename.sync_instance_names(objects), [])
 
+    def test_selected_scope_reserves_names_outside_selection(self):
+        outside = Object('A', 'B')
+        outside_suffix = Object('A.001', 'C')
+        selected = Object('Wrong', 'A')
+        objects = [outside, outside_suffix, selected]
+        changes = rename.sync_instance_names(objects, [selected])
+        self.assertEqual(len(changes), 1)
+        self.assertEqual(selected.name, 'A.002')
+        self.assertEqual((outside.name, outside_suffix.name), ('A', 'A.001'))
+        self.assertEqual(rename.sync_instance_names(objects, [selected]), [])
+
+    def test_empty_scope_never_falls_back_to_all(self):
+        a = Object('Wrong', 'A')
+        self.assertEqual(rename.sync_instance_names([a], []), [])
+        self.assertEqual(a.name, 'Wrong')
+
+    def test_scene_scope_leaves_other_scenes_untouched(self):
+        a, b = Object('A', 'B'), Object('B', 'A')
+        hidden = Object('Wrong', 'C')
+        objects = [a, b, hidden]
+        changes = rename.sync_instance_names(objects, [a, hidden])
+        self.assertEqual(len(changes), 2)
+        self.assertEqual((a.name, b.name, hidden.name), ('B.001', 'B', 'C'))
+        self.assertEqual(rename.sync_instance_names(objects, [a, hidden]), [])
+
     def test_swapped_collection_names(self):
         a, b = Object('A', 'B'), Object('B', 'A')
         rename.sync_instance_names([a, b])

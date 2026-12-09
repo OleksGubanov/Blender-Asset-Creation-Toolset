@@ -4,13 +4,18 @@ import re
 import uuid
 
 
-def plan_instance_renames(objects):
+def is_local_instance(obj):
+    return (obj.type == 'EMPTY' and obj.instance_type == 'COLLECTION'
+            and obj.instance_collection is not None and obj.library is None
+            and obj.override_library is None)
+
+
+def plan_instance_renames(objects, targets=None):
     """Reserve unchanged names first, then allocate Blender-style suffixes."""
+    targets = None if targets is None else set(targets)
     pending, used = [], set()
     for obj in objects:
-        if (obj.type == 'EMPTY' and obj.instance_type == 'COLLECTION'
-                and obj.instance_collection is not None and obj.library is None
-                and obj.override_library is None):
+        if (targets is None or obj in targets) and is_local_instance(obj):
             base = obj.instance_collection.name
             if not re.fullmatch(re.escape(base) + r'(?:\.[0-9]{3,})?', obj.name):
                 pending.append((obj, obj.name, base))
@@ -31,10 +36,10 @@ def plan_instance_renames(objects):
     return plan
 
 
-def sync_instance_names(objects):
+def sync_instance_names(objects, targets=None):
     """Apply the plan in two phases so swapped names cannot collide."""
     objects = list(objects)
-    plan = plan_instance_renames(objects)
+    plan = plan_instance_renames(objects, targets)
     if not plan:
         return []
     reserved = {obj.name for obj in objects} | {new for _, _, new in plan}

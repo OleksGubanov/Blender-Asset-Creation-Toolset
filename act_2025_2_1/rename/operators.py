@@ -161,30 +161,68 @@ class RenameBones(bpy.types.Operator):
 		return {"FINISHED"}
 
 
+def _sync_instance_scope(operator, targets, scope):
+	from .instance_names import sync_instance_names
+
+	try:
+		changes = sync_instance_names(bpy.data.objects, targets)
+	except Exception as exc:
+		operator.report({"ERROR"}, str(exc))
+		return {"CANCELLED"}
+
+	if changes:
+		operator.report({"INFO"}, f"Renamed {len(changes)} collection instance(s) - {scope}")
+	else:
+		operator.report({"INFO"}, f"Collection instance names are already synchronized - {scope}")
+	return {"FINISHED"}
+
+
+class SyncInstanceNamesSelected(bpy.types.Operator):
+	"""Match selected local Collection Instance names to their source collections; reserve names across the entire file"""
+	bl_idname = "object.act_sync_instance_names_selected"
+	bl_label = "Sync Instances: Selected"
+	bl_options = {"REGISTER", "UNDO"}
+
+	@classmethod
+	def poll(cls, context):
+		from .instance_names import is_local_instance
+		return context.mode == "OBJECT" and any(
+			is_local_instance(obj) for obj in context.selected_objects)
+
+	def execute(self, context):
+		return _sync_instance_scope(self, context.selected_objects, "Selected")
+
+
+class SyncInstanceNamesScene(bpy.types.Operator):
+	"""Match local Collection Instance names in the current scene, including hidden objects"""
+	bl_idname = "object.act_sync_instance_names_scene"
+	bl_label = "Sync Instances: Scene"
+	bl_options = {"REGISTER", "UNDO"}
+
+	@classmethod
+	def poll(cls, context):
+		return context.mode == "OBJECT" and context.scene is not None
+
+	def execute(self, context):
+		return _sync_instance_scope(self, context.scene.objects, "Scene")
+
+
 class SyncInstanceNames(bpy.types.Operator):
-	"""Sync local Collection Instance names with their source collections in the entire blend file, keeping valid names and unique .001 suffixes"""
+	"""Match local Collection Instance names across the entire blend file, including other scenes and unused objects"""
+	# Retain the existing ID for saved shortcuts and Quick Favorites.
 	bl_idname = "object.act_sync_instance_names"
-	bl_label = "Sync Instance Names"
+	bl_label = "Sync Instances: All File"
 	bl_options = {"REGISTER", "UNDO"}
 
 	@classmethod
 	def poll(cls, context):
 		return context.mode == "OBJECT"
 
+	def invoke(self, context, event):
+		return context.window_manager.invoke_confirm(self, event)
+
 	def execute(self, context):
-		from .instance_names import sync_instance_names
-
-		try:
-			changes = sync_instance_names(bpy.data.objects)
-		except Exception as exc:
-			self.report({"ERROR"}, str(exc))
-			return {"CANCELLED"}
-
-		if changes:
-			self.report({"INFO"}, f"Renamed {len(changes)} collection instance(s) in this file")
-		else:
-			self.report({"INFO"}, "Collection instance names are already synchronized")
-		return {"FINISHED"}
+		return _sync_instance_scope(self, None, "All File")
 
 
 classes = (
@@ -192,6 +230,8 @@ classes = (
 	RenameBones,
 	AddLODToObjName,
 	RemoveLODFromObjName,
+	SyncInstanceNamesSelected,
+	SyncInstanceNamesScene,
 	SyncInstanceNames,
 )
 

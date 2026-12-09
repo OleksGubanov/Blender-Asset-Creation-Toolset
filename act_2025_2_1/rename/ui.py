@@ -24,7 +24,10 @@ class VIEW3D_PT_act_rename_tools_panel(bpy.types.Panel):
 
 		if context.mode == "OBJECT":
 			box = layout.box()
-			box.label(text="Collection Instances (All File)")
+			box.label(text="Collection Instance Names")
+			box.operator_context = "INVOKE_DEFAULT"
+			box.operator(operators.SyncInstanceNamesSelected.bl_idname)
+			box.operator(operators.SyncInstanceNamesScene.bl_idname)
 			box.operator(operators.SyncInstanceNames.bl_idname)
 			if context.active_object is None:
 				return
