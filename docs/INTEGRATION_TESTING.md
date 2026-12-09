@@ -15,6 +15,6 @@ Prior owner tests in Blender 5.3.1 and Unity 6.3 LTS: shared meshes and independ
 
 The owner validated embedded image extraction on real wall modules in Blender 5.3.1 and Unity 6.3 LTS. Marking six normal textures with TextureTypeUse=5 did not change Unity's observed Texture Type (Default, sRGB enabled). ACT also reported seven geometry records reduced to one with no split groups. The temporary writer override has been removed; the prior implementation of all three features is restored. See FBX_TEXTURE_MODE.md for the manual results and remaining limitations.
 
-## Object transform reset
+## Reset Location
 
-Fourth independent feature (feature/export-reset-transforms at 0f5bbeb25bc9d5c712fb57392cd4f011f92a55de). Reset is available only in All-to-One and By Parent; Combine disables it. Default off; per-channel root reset before preparation, retaining engine-axis correction. Collection Instance Offset and One-to-One are unaffected. Seven mock unit tests of the shared helper passed; the full Blender/Unity integration remains to be checked. See EXPORT_RESET.md.
+Fourth independent feature (feature/export-reset-transforms at 0f0f7d962a9c605f3847160fe9710fd052d51d2a), simplified after design review. All-to-One only, default off, disabled by Combine. Reset Rotation and Reset Scale removed; original Apply controls and complete axis/scale preparation restored. Temporary root location and delta location reset happens immediately before file export, with restoration in finally. Other modes, Collection Instance Offset, shared mesh optimization and texture modes are retained. Seven mock tests passed; full Blender/Unity integration remains untested. See EXPORT_RESET.md.
