@@ -59,84 +59,6 @@ def export_model_with_offset(context, path, name, offset, shared_mesh_groups=Non
 			obj.location = location
 		context.view_layer.update()
 
-def export_fbx_with_texture_metadata(operator, params):
-	"""Mark NormalMap textures before serialization, without rewriting the FBX.
-
-	The legacy exporter exposes no public per-texture metadata API. Scope the
-	internal writer override to this synchronous operator call and restore it
-	even if the export fails. Unsupported exporter layouts keep stock behavior.
-	"""
-	if params.get("path_mode") != "COPY":
-		return operator(**params)
-
-	from importlib import import_module
-	from struct import pack
-
-	try:
-		writer_module = import_module("io_scene_fbx.export_fbx_bin")
-		original = writer_module.fbx_data_texture_file_elements
-		set_property = writer_module.elem_props_set
-		if not callable(original) or not callable(set_property):
-			raise TypeError("Unsupported FBX writer")
-	except Exception as exc:
-		print("[ACT FBX Texture Metadata] Stock export; writer unavailable:", exc)
-		return operator(**params)
-
-	name = b"TextureTypeUse"
-	encoded_name = pack("<I", len(name)) + name
-	encoded_enum = pack("<I", 4) + b"enum"
-	normal_value = pack("<i", 5)
-	stats = {"marked": 0, "already_marked": 0, "skipped": 0}
-
-	def write_texture(root, blender_tex_key, scene_data):
-		start = len(root.elems)
-		result = original(root, blender_tex_key, scene_data)
-		# Use the actual FBX material property, not an image filename.
-		# Bump maps are not necessarily tangent-space normal maps.
-		try:
-			if scene_data.data_textures[blender_tex_key][1] != b"NormalMap":
-				return result
-			new_elements = root.elems[start:]
-			textures = [e for e in new_elements if e.id == b"Texture"]
-			if len(textures) != 1:
-				raise ValueError("Unexpected Texture record layout")
-			properties = [e for e in textures[0].elems if e.id == b"Properties70"]
-			if len(properties) != 1:
-				raise ValueError("Unexpected Texture Properties70 layout")
-			props = properties[0]
-			existing = [e for e in props.elems
-			            if e.id == b"P" and e.props and e.props[0] == encoded_name]
-			if not existing:
-				# Explicit per-texture override of the Standard template value.
-				set_property(props, "p_enum", name, 5)
-			elif len(existing) == 1:
-				prop = existing[0]
-				if (len(prop.props) != 5 or prop.props[1] != encoded_enum
-				        or prop.props_type[4] != ord("I")):
-					raise ValueError("Unexpected TextureTypeUse encoding")
-				if prop.props[4] == normal_value:
-					stats["already_marked"] += 1
-					return result
-				if prop.props[4] != pack("<i", 0):
-					raise ValueError("Non-standard existing TextureTypeUse; left unchanged")
-				prop.props[4] = normal_value
-			else:
-				raise ValueError("Duplicate TextureTypeUse properties")
-			stats["marked"] += 1
-		except Exception as exc:
-			stats["skipped"] += 1
-			if stats["skipped"] == 1:
-				print("[ACT FBX Texture Metadata] Skipped unsupported texture:", exc)
-		return result
-
-	writer_module.fbx_data_texture_file_elements = write_texture
-	try:
-		return operator(**params)
-	finally:
-		writer_module.fbx_data_texture_file_elements = original
-		print("[ACT FBX Texture Metadata] NormalMap:", stats)
-
-
 # Export Model
 def export_model(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 	act = bpy.context.scene.act
@@ -203,7 +125,7 @@ def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 
 	allowed_args = bpy.ops.export_scene.fbx.get_rna_type().properties.keys()
 	export_params = {k: v for k, v in export_fbx_params.items() if k in allowed_args}
-	status = export_fbx_with_texture_metadata(bpy.ops.export_scene.fbx, export_params)
+	status = bpy.ops.export_scene.fbx(**export_params)
 
 	# Keep Blender's operator status separate from the optional optimization report.
 	# Collection Instance Offset uses the status to detect export cancellation.
