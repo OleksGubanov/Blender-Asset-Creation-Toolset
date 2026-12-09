@@ -2,6 +2,7 @@ import bpy
 
 from . import operators
 from ..common import utils as common_utils
+from ..common import export_reset
 
 package_name = common_utils.get_package_name()
 
@@ -62,20 +63,11 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 
 			row = box.row(align=True)
 			if act.export_format in {"FBX", "GLTF"}:
-				if act.apply_rot:
-					row.prop(act, "apply_rot", text="Rotation", icon="CHECKBOX_HLT")
-				else:
-					row.prop(act, "apply_rot", text="Rotation", icon="CHECKBOX_DEHLT")
-				if act.apply_scale:
-					row.prop(act, "apply_scale", text="Scale", icon="CHECKBOX_HLT")
-				else:
-					row.prop(act, "apply_scale", text="Scale", icon="CHECKBOX_DEHLT")
+				export_reset.draw_apply_toggle(row, act, "apply_rot", 0, "Rotation")
+				export_reset.draw_apply_toggle(row, act, "apply_scale", 1, "Scale")
 
 			if act.export_mode in {"INDIVIDUAL", "PARENT"}:
-				if act.apply_loc:
-					row.prop(act, "apply_loc", text="Location", icon="CHECKBOX_HLT")
-				else:
-					row.prop(act, "apply_loc", text="Location", icon="CHECKBOX_DEHLT")
+				export_reset.draw_apply_toggle(row, act, "apply_loc", 2, "Location")
 
 			if act.export_format == "FBX":
 				if act.apply_rot and act.export_mode == "PARENT" and act.export_target_engine != "UNITY":
@@ -85,6 +77,8 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 		if act.export_mode == "COLLECTION":
 			row = layout.row()
 			row.prop(act, "use_collection_instance_offset")
+
+		export_reset.draw_reset(layout, act)
 
 		row = layout.row()
 		row.prop(act, "delete_mats_before_export", text="Delete All Materials")

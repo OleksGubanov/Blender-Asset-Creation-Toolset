@@ -6,6 +6,7 @@ import sys
 from datetime import datetime
 
 from ..common import utils as common_utils
+from ..common import export_reset
 from . import utils
 
 # FBX/OBJ/GLTF export
@@ -71,19 +72,26 @@ class ACTExport(bpy.types.Operator):
 				x.select_set(False)
 		current_selected_obj = context.selected_objects
 
-		bpy.ops.ed.undo_push(message="FBX Bridge Export Prepare")
+		reset = export_reset.flags(act)
+		if any(reset) and not context.preferences.edit.use_global_undo:
+			self.report({"ERROR"}, "Reset export requires Global Undo")
+			return {"CANCELLED"}
+		undo_status = bpy.ops.ed.undo_push(message="FBX Bridge Export Prepare")
+		if any(reset) and "FINISHED" not in undo_status:
+			self.report({"ERROR"}, "Cannot create undo step for Reset export")
+			return {"CANCELLED"}
 
 		use_offset = act.export_mode == "COLLECTION" and act.use_collection_instance_offset
 		try:
 			self.prepare_and_export(context, act, current_selected_obj, start_active_obj, path, name, incorrect_names,
-			                        preserve_shared, shared_mesh_groups, shared_mesh_reports)
+			                        preserve_shared, shared_mesh_groups, shared_mesh_reports, reset)
 		except Exception as err:
-			if not use_offset:
+			if not use_offset and not any(reset):
 				raise
 			# Restore the original scene using ACT's existing undo mechanism.
 			bpy.ops.ed.undo_push(message="")
 			bpy.ops.ed.undo()
-			self.report({"ERROR"}, f"Collection export failed: {err}")
+			self.report({"ERROR"}, f"{'Collection' if use_offset else 'Reset'} export failed: {err}")
 			return {"CANCELLED"}
 
 		# Show message about incorrect names
@@ -115,9 +123,15 @@ class ACTExport(bpy.types.Operator):
 		return {"FINISHED"}
 
 	def prepare_and_export(self, context, act, current_selected_obj, start_active_obj, path, name, incorrect_names,
-	                       preserve_shared, shared_mesh_groups, shared_mesh_reports):
+	                       preserve_shared, shared_mesh_groups, shared_mesh_reports, reset):
 		def export_one(filename):
-			return utils.export_model(path, filename, shared_mesh_groups, shared_mesh_reports)
+			status = utils.export_model(path, filename, shared_mesh_groups, shared_mesh_reports)
+			if any(reset) and "FINISHED" not in status:
+				raise RuntimeError(f"Exporter cancelled for {filename}")
+			return status
+
+		# Discard selected root transform components before modifiers and Apply.
+		export_reset.reset_roots(context, current_selected_obj, act.export_mode, reset)
 
 		# Undoable operations
 		allow_multi_users = (act.export_format == "FBX" and act.export_target_engine == "UNITY"
@@ -168,14 +182,19 @@ class ACTExport(bpy.types.Operator):
 			else:
 				bpy.ops.object.convert(target="MESH")
 
+			apply_rot, apply_scale = export_reset.apply_flags(act, obj, reset)
+
 			# Apply Scale and Rotation for UNITY Export or GLTF
 			# Processing only objects without linked data
 			if (act.export_format == "FBX" and act.export_target_engine == "UNITY") or act.export_format == "GLTF":
 				if not (obj.type == "MESH" and obj.data.users > 1):
-						bpy.ops.object.transform_apply(location=False, rotation=act.apply_rot, scale=act.apply_scale)
+					if not any(reset) or apply_rot or apply_scale:
+						bpy.ops.object.transform_apply(location=False, rotation=apply_rot, scale=apply_scale)
 			else:
 				# Apply scale
-				bpy.ops.object.transform_apply(location=False, rotation=False, scale=act.apply_scale)
+				if not any(reset) or apply_scale:
+					bpy.ops.object.transform_apply(location=False, rotation=False, scale=apply_scale)
+				# Preserve the existing engine-axis fix even when user rotation is reset.
 				# Rotation Fix. Rotate X -90, Apply, Rotate X 90
 				if act.apply_rot:
 					context.scene.tool_settings.transform_pivot_point = "MEDIAN_POINT"
@@ -202,7 +221,8 @@ class ACTExport(bpy.types.Operator):
 						if act.export_format == "FBX" and (act.apply_rot_rotated
 						                                   or (not act.apply_rot_rotated and not child_rotated)
 						                                   or not act.export_mode == "PARENT"):
-							bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+							if apply_rot:
+								bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
 							bpy.ops.transform.rotate(**rotate_params)
 							bpy.ops.object.select_grouped(extend=True, type="CHILDREN_RECURSIVE")
 							bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
@@ -328,7 +348,7 @@ class ACTExport(bpy.types.Operator):
 
 				object_loc = obj.location.copy()
 
-				if act.apply_loc:
+				if act.apply_loc and not reset[2]:
 					# Move object to center
 					obj.location = (0, 0, 0)
 
@@ -345,7 +365,7 @@ class ACTExport(bpy.types.Operator):
 				# Export FBX/OBJ/GLTF
 				export_one(name)
 
-				if act.apply_loc:
+				if act.apply_loc and not reset[2]:
 					obj.location = object_loc
 
 		# Export by collection
