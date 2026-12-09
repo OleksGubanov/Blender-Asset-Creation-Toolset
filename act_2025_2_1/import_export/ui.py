@@ -105,6 +105,9 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 		if fbx_collection_instances.visible(act):
 			row = layout.row()
 			row.enabled = fbx_collection_instances.available(act)
+			row.prop(act, "fbx_repair_instance_materials")
+			row = layout.row()
+			row.enabled = fbx_collection_instances.available(act) and not act.fbx_repair_instance_materials
 			row.prop(act, "fbx_realize_collection_instances")
 
 		if act.export_mode == "ALL":

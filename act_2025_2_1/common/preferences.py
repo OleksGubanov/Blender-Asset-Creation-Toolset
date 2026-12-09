@@ -220,6 +220,7 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 	custom_fbx_name: StringProperty(name="", update=update_save_config)
 	delete_mats_before_export: BoolProperty(name="", update=update_save_config)
 	triangulate_before_export: BoolProperty(name="", update=update_save_config)
+	fbx_repair_instance_materials: BoolProperty(name="Repair Instance Materials", default=False, update=update_save_config, description="Experimental native FBX instance material connection repair")
 	fbx_realize_collection_instances: BoolProperty(name="Realize Collection Instances", default=False, update=update_save_config, description="Experimental static Unity collection instance material workaround")
 	fbx_preserve_shared_meshes: BoolProperty(name="Preserve Shared Meshes", default=False, update=update_save_config,
 		description="Experimental FBX optimization for linked mesh data with individual materials")
@@ -414,6 +415,9 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 				if fbx_collection_instances.visible(self):
 					row = box.row()
 					row.enabled = fbx_collection_instances.available(self)
+					row.prop(self, "fbx_repair_instance_materials")
+					row = box.row()
+					row.enabled = fbx_collection_instances.available(self) and not self.fbx_repair_instance_materials
 					row.prop(self, "fbx_realize_collection_instances")
 				if self.export_mode == "ALL":
 					local_box = box.box()

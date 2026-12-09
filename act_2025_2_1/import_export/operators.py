@@ -72,10 +72,10 @@ class ACTExport(bpy.types.Operator):
 				x.select_set(False)
 		current_selected_obj = context.selected_objects
 
-		instance_test = (fbx_collection_instances.enabled(act)
+		instance_test = ((fbx_collection_instances.enabled(act) or fbx_collection_instances.repair_enabled(act))
 		                 and bool(fbx_collection_instances.collection_roots(current_selected_obj)))
 		if instance_test and not context.preferences.edit.use_global_undo:
-			self.report({"ERROR"}, "Realize Collection Instances requires Global Undo")
+			self.report({"ERROR"}, "Collection Instance material experiment requires Global Undo")
 			return {"CANCELLED"}
 		bpy.ops.ed.undo_push(message="FBX Bridge Export Prepare")
 

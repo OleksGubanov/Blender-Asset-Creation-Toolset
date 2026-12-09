@@ -73,6 +73,7 @@ def copy_prefs_to_props(force = False):
 		props.triangulate_before_export = prefs.triangulate_before_export
 		props.fbx_preserve_shared_meshes = prefs.fbx_preserve_shared_meshes
 		props.fbx_realize_collection_instances = prefs.fbx_realize_collection_instances
+		props.fbx_repair_instance_materials = prefs.fbx_repair_instance_materials
 		props.custom_export_path = prefs.custom_export_path
 		props.export_path = prefs.export_path
 		props.export_target_engine = prefs.export_target_engine

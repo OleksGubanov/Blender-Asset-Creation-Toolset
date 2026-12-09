@@ -78,6 +78,20 @@ class InstanceTests(unittest.TestCase):
         settings.export_mode = "ALL"
         self.assertFalse(fix.visible(settings))
 
+    def test_repair_takes_priority_over_realize(self):
+        settings = NS(export_format="FBX", export_mode="COLLECTION",
+                      export_target_engine="UNITY", export_combine_meshes=False,
+                      delete_mats_before_export=False, triangulate_before_export=False,
+                      apply_rot=False, apply_scale=False, fbx_realize_collection_instances=True,
+                      fbx_repair_instance_materials=True)
+        self.assertTrue(fix.repair_enabled(settings))
+        self.assertFalse(fix.enabled(settings))
+        settings.fbx_repair_instance_materials = False
+        self.assertTrue(fix.enabled(settings))
+        settings.fbx_repair_instance_materials = True
+        settings.apply_rot = True
+        self.assertFalse(fix.repair_enabled(settings))
+
     def test_evaluated_materials_keep_object_overrides(self):
         a, b, c, d = (NS(name=n) for n in ("A", "B", "C", "D"))
         source = NS(material_slots=[NS(link="DATA", material=a),

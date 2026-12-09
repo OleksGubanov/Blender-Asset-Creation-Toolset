@@ -17,8 +17,13 @@ def available(settings):
             and not settings.apply_rot and not settings.apply_scale)
 
 
+def repair_enabled(settings):
+    return available(settings) and getattr(settings, "fbx_repair_instance_materials", False)
+
+
 def enabled(settings):
-    return available(settings) and settings.fbx_realize_collection_instances
+    return (available(settings) and settings.fbx_realize_collection_instances
+            and not repair_enabled(settings))
 
 
 def collection_roots(objects):

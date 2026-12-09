@@ -72,20 +72,31 @@ def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 	if not roots:
 		return _export_fbx(path, name, shared_mesh_groups, shared_mesh_reports)
 	filename = str(path + name + ".fbx")
+	from time import perf_counter
+	started = perf_counter()
+	if instances.repair_enabled(act):
+		from . import fbx_instance_material_repair as repair
+		plan, groups = repair.snapshot_plan(context, roots, shared_mesh_groups)
+		status = _export_fbx(path, name, groups, shared_mesh_reports, instance_plan=plan)
+		instances.audit_file(filename, "repaired", {n: mats for n, (_, mats) in plan.items()})
+		print("[ACT Collection Instance Timing] repair:", round(perf_counter() - started, 6), "seconds")
+		return status
 	if not instances.enabled(act):
 		status = _export_fbx(path, name, shared_mesh_groups, shared_mesh_reports)
 		if "FINISHED" in status:
 			instances.audit_file(filename, "native")
+		print("[ACT Collection Instance Timing] native:", round(perf_counter() - started, 6), "seconds")
 		return status
 	with instances.temporary_linked_objects(context, roots, shared_mesh_groups) as (groups, expected):
 		status = _export_fbx(path, name, groups, shared_mesh_reports)
 		if "FINISHED" not in status:
 			raise RuntimeError(f"Exporter cancelled for {name}")
 		instances.audit_file(filename, "realized", expected)
-		return status
+	print("[ACT Collection Instance Timing] realize:", round(perf_counter() - started, 6), "seconds")
+	return status
 
 
-def _export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
+def _export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None, instance_plan=None):
 	act = bpy.context.scene.act
 
 	# Defaults for UNITY_PRE_ROTATED
@@ -137,6 +148,18 @@ def _export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 	allowed_args = bpy.ops.export_scene.fbx.get_rna_type().properties.keys()
 	export_params = {k: v for k, v in export_fbx_params.items() if k in allowed_args}
 	status = bpy.ops.export_scene.fbx(**export_params)
+
+	# Repair before optional deduplication so its slot-index checks see complete links.
+	if instance_plan is not None:
+		if "FINISHED" not in status:
+			raise RuntimeError(f"Exporter cancelled for {name}")
+		from .fbx_instance_material_repair import repair_file
+		try:
+			repair_result = repair_file(export_params["filepath"], instance_plan)
+			print("[ACT Collection Instance Repair]", repair_result)
+		except Exception as exc:
+			print("[ACT Collection Instance Repair] Native FBX kept (unrepaired):", exc)
+			raise RuntimeError(f"Instance material repair refused; native FBX kept: {exc}") from exc
 
 	# Keep Blender's operator status separate from the optional optimization report.
 	# Collection Instance Offset uses the status to detect export cancellation.
