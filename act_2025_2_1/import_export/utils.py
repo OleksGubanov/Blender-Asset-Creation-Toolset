@@ -65,6 +65,27 @@ def export_model(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 
 
 def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
+	from . import fbx_collection_instances as instances
+	context = bpy.context
+	act = context.scene.act
+	roots = instances.collection_roots(context.selected_objects) if instances.available(act) else []
+	if not roots:
+		return _export_fbx(path, name, shared_mesh_groups, shared_mesh_reports)
+	filename = str(path + name + ".fbx")
+	if not instances.enabled(act):
+		status = _export_fbx(path, name, shared_mesh_groups, shared_mesh_reports)
+		if "FINISHED" in status:
+			instances.audit_file(filename, "native")
+		return status
+	with instances.temporary_linked_objects(context, roots, shared_mesh_groups) as (groups, expected):
+		status = _export_fbx(path, name, groups, shared_mesh_reports)
+		if "FINISHED" not in status:
+			raise RuntimeError(f"Exporter cancelled for {name}")
+		instances.audit_file(filename, "realized", expected)
+		return status
+
+
+def _export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 	act = bpy.context.scene.act
 
 	# Defaults for UNITY_PRE_ROTATED

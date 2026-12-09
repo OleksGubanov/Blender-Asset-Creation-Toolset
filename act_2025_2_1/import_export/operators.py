@@ -7,6 +7,7 @@ from datetime import datetime
 
 from ..common import utils as common_utils
 from . import utils
+from . import fbx_collection_instances
 
 # FBX/OBJ/GLTF export
 class ACTExport(bpy.types.Operator):
@@ -71,6 +72,11 @@ class ACTExport(bpy.types.Operator):
 				x.select_set(False)
 		current_selected_obj = context.selected_objects
 
+		instance_test = (fbx_collection_instances.enabled(act)
+		                 and bool(fbx_collection_instances.collection_roots(current_selected_obj)))
+		if instance_test and not context.preferences.edit.use_global_undo:
+			self.report({"ERROR"}, "Realize Collection Instances requires Global Undo")
+			return {"CANCELLED"}
 		bpy.ops.ed.undo_push(message="FBX Bridge Export Prepare")
 
 		use_offset = act.export_mode == "COLLECTION" and act.use_collection_instance_offset
@@ -78,7 +84,7 @@ class ACTExport(bpy.types.Operator):
 			self.prepare_and_export(context, act, current_selected_obj, start_active_obj, path, name, incorrect_names,
 			                        preserve_shared, shared_mesh_groups, shared_mesh_reports)
 		except Exception as err:
-			if not use_offset:
+			if not use_offset and not instance_test:
 				raise
 			# Restore the original scene using ACT's existing undo mechanism.
 			bpy.ops.ed.undo_push(message="")

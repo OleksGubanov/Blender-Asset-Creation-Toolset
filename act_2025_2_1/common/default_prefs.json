@@ -40,6 +40,7 @@
     "delete_mats_before_export": false,
     "triangulate_before_export": false,
     "fbx_preserve_shared_meshes": false,
+    "fbx_realize_collection_instances": false,
     "custom_export_path": false,
     "export_path": "",
     "export_target_engine": "UNITY",

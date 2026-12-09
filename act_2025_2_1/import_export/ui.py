@@ -101,6 +101,12 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 			row.enabled = not act.export_combine_meshes
 			row.prop(act, "fbx_preserve_shared_meshes")
 
+		from . import fbx_collection_instances
+		if fbx_collection_instances.visible(act):
+			row = layout.row()
+			row.enabled = fbx_collection_instances.available(act)
+			row.prop(act, "fbx_realize_collection_instances")
+
 		if act.export_mode == "ALL":
 			box = layout.box()
 			row = box.row()
