@@ -70,6 +70,8 @@ class ACTAddonProps(bpy.types.PropertyGroup):
 	custom_export_path: BoolProperty(description="Custom Export Path")
 	delete_mats_before_export: BoolProperty(description="Delete Materials before Export")
 	triangulate_before_export: BoolProperty(description="Triangulate Meshes before Export")
+	fbx_preserve_shared_meshes: BoolProperty(name="Preserve Shared Meshes", default=False,
+		description="Experimental: share identical exported FBX geometry from linked meshes while keeping each object\'s materials. Per file; incompatible geometry stays separate. Not used with Individual or Combine")
 	export_path: StringProperty(name="", description="Path for Export FBX", subtype="DIR_PATH")
 	#Custom Export Options props
 	export_custom_options: BoolProperty(description="Custom FBX Export Options")

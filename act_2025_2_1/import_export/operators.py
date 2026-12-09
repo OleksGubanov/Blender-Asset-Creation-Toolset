@@ -56,6 +56,20 @@ class ACTExport(bpy.types.Operator):
 
 		os.makedirs(path, exist_ok=True)
 
+		# Capture original shared Mesh IDs before make_single_user/convert/apply.
+		preserve_shared = (act.export_format == "FBX" and act.fbx_preserve_shared_meshes
+		                   and not act.export_combine_meshes and act.export_mode != "INDIVIDUAL")
+		shared_mesh_groups = None
+		shared_mesh_reports = []
+		if preserve_shared:
+			from .fbx_shared_meshes import source_groups
+			shared_mesh_groups = source_groups(context.scene.objects)
+
+		def export_one(filename):
+			result = utils.export_model(path, filename, shared_mesh_groups=shared_mesh_groups)
+			if result is not None:
+				shared_mesh_reports.append(result)
+
 		# Filtering selected objects. Exclude all not meshes, empties, armatures, curves and text
 		for x in current_selected_obj:
 			if x.type not in {"MESH", "EMPTY", "ARMATURE", "CURVE", "FONT"}:
@@ -96,7 +110,12 @@ class ACTExport(bpy.types.Operator):
 					obj.modifiers.remove(modifier)
 
 			# Apply modifiers (except Armature) and convert to mesh
-			if obj.type == "MESH" and obj.data.users < 2 and not obj.data.shape_keys:
+			# In ACT\'s existing Unity multi-user path a ready static mesh needs no conversion.
+			keep_static_shared = (preserve_shared and allow_multi_users and obj.type == "MESH"
+			                      and obj.data.users > 1 and not obj.modifiers and not obj.data.shape_keys)
+			if keep_static_shared:
+				pass
+			elif obj.type == "MESH" and obj.data.users < 2 and not obj.data.shape_keys:
 				for modifier in obj.modifiers:
 					if modifier.type == "ARMATURE":
 						continue
@@ -187,7 +206,7 @@ class ACTExport(bpy.types.Operator):
 				incorrect_names.append(prefilter_name)
 
 			# Export FBX/OBJ/GLTF
-			utils.export_model(path, name)
+			export_one(name)
 
 		# Export by parents
 		if act.export_mode in {"PARENT", "INDIVIDUAL"}:
@@ -283,7 +302,7 @@ class ACTExport(bpy.types.Operator):
 					incorrect_names.append(prefilter_name)
 
 				# Export FBX/OBJ/GLTF
-				utils.export_model(path, name)
+				export_one(name)
 
 				if act.apply_loc:
 					obj.location = object_loc
@@ -342,7 +361,7 @@ class ACTExport(bpy.types.Operator):
 					incorrect_names.append(c)
 
 				# Export FBX/OBJ/GLTF
-				utils.export_model(path, name)
+				export_one(name)
 
 			bpy.ops.object.select_all(action="DESELECT")
 
@@ -357,6 +376,19 @@ class ACTExport(bpy.types.Operator):
 		bpy.ops.ed.undo_push(message="ACT Export")
 
 		context.scene.act.export_dir = path
+
+		if shared_mesh_reports:
+			merged = sum(r.get("merged", 0) for r in shared_mesh_reports)
+			split = sum(r.get("split_groups", 0) for r in shared_mesh_reports)
+			errors = sum("error" in r for r in shared_mesh_reports)
+			message = f"FBX: removed {merged} duplicate mesh records"
+			if split:
+				message += f"; {split} source group(s) still split"
+			if errors:
+				message += f"; {errors} file(s) not optimized"
+			if split or errors:
+				message += " (see console)"
+			self.report({"WARNING"} if split or errors else {"INFO"}, message)
 
 		common_utils.print_execution_time("FBX/OBJ/GLTF Export", start_time)
 		return {"FINISHED"}

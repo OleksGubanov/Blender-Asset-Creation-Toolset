@@ -219,6 +219,8 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 	custom_fbx_name: StringProperty(name="", update=update_save_config)
 	delete_mats_before_export: BoolProperty(name="", update=update_save_config)
 	triangulate_before_export: BoolProperty(name="", update=update_save_config)
+	fbx_preserve_shared_meshes: BoolProperty(name="Preserve Shared Meshes", default=False, update=update_save_config,
+		description="Experimental FBX optimization for linked mesh data with individual materials")
 	custom_export_path: BoolProperty(name="", update=update_save_config)
 	export_path: StringProperty(name="", subtype="DIR_PATH", update=update_save_config)
 	export_target_engine: EnumProperty(name="", items=EXPORT_TARGET_ENGINE_ITEMS, update=update_save_config)
@@ -367,6 +369,8 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 				row = box.row(align=True)
 				row.label(text="Target Engine")
 				row.prop(self, "export_target_engine")
+				row = box.row()
+				row.prop(self, "fbx_preserve_shared_meshes")
 			if not (self.export_format == "OBJ" and self.export_mode in {"ALL", "COLLECTION"}):
 				row = box.row(align=True)
 				row.label(text="Apply")

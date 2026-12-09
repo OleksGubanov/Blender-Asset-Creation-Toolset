@@ -1,11 +1,11 @@
 import bpy
 
 # Export Model
-def export_model(path, name):
+def export_model(path, name, shared_mesh_groups=None):
 	act = bpy.context.scene.act
 
 	if act.export_format == "FBX":
-		export_fbx(path, name)
+		return export_fbx(path, name, shared_mesh_groups)
 
 	if act.export_format == "OBJ":
 		export_obj(path, name)
@@ -14,7 +14,7 @@ def export_model(path, name):
 		export_gltf(path, name)
 
 
-def export_fbx(path, name):
+def export_fbx(path, name, shared_mesh_groups=None):
 	act = bpy.context.scene.act
 
 	# Defaults for UNITY_PRE_ROTATED
@@ -65,7 +65,25 @@ def export_fbx(path, name):
 
 	allowed_args = bpy.ops.export_scene.fbx.get_rna_type().properties.keys()
 	export_params = {k: v for k, v in export_fbx_params.items() if k in allowed_args}
-	bpy.ops.export_scene.fbx(**export_params)
+	status = bpy.ops.export_scene.fbx(**export_params)
+
+	# Only optimize a successfully written file. No changes to scene data here.
+	if shared_mesh_groups is not None:
+		filename = export_params["filepath"]
+		if "FINISHED" not in status:
+			return {"file": filename, "error": "FBX exporter did not finish"}
+		if not shared_mesh_groups:
+			return None
+		try:
+			from .fbx_shared_meshes import optimize_file
+			result = optimize_file(filename, shared_mesh_groups)
+			result["file"] = filename
+			print("[ACT Preserve Shared Meshes]", result)
+			return result
+		except Exception as exc:
+			# A failed post-pass must not replace the original FBX or interrupt ACT undo.
+			print("[ACT Preserve Shared Meshes] Original FBX kept:", filename, exc)
+			return {"file": filename, "error": str(exc)}
 
 
 def export_obj(path, name):
