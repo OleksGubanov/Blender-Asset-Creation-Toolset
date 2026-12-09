@@ -42,6 +42,7 @@
     "export_path": "",
     "export_target_engine": "UNITY",
     "export_custom_options": false,
+    "fbx_texture_mode": "REFERENCE",
     "export_loose_edges": false,
     "export_tangent_space": false,
     "export_smoothing": "OFF",

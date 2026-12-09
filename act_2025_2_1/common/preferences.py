@@ -224,6 +224,7 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 	export_target_engine: EnumProperty(name="", items=EXPORT_TARGET_ENGINE_ITEMS, update=update_save_config)
 	# Custom Export Options props
 	export_custom_options: BoolProperty(name="", update=update_save_config)
+	fbx_texture_mode: EnumProperty(name="Texture Mode", items=FBX_TEXTURE_MODE_ITEMS, default="REFERENCE", update=update_save_config)
 	export_loose_edges: BoolProperty(name="", update=update_save_config)
 	export_tangent_space: BoolProperty(name="", update=update_save_config)
 	export_smoothing: EnumProperty(name="", items=EXPORT_SMOOTHING_ITEMS, update=update_save_config)
@@ -436,6 +437,9 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 						row = local_box.row(align=True)
 						row.label(text="    Custom Properties")
 						row.prop(self, "export_custom_props")
+						row = local_box.row(align=True)
+						row.label(text="    Texture Mode")
+						row.prop(self, "fbx_texture_mode", text="")
 					if self.export_format == "OBJ":
 						row = local_box.row(align=True)
 						row.label(text="    Separate By Mats")

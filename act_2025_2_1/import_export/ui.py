@@ -135,6 +135,10 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 				row.label(text=" Custom Properties")
 				row.prop(act, "export_custom_props")
 
+				row = box.row(align=True)
+				row.label(text=" Texture Mode")
+				row.prop(act, "fbx_texture_mode", text="")
+
 			if act.export_format == "OBJ":
 				row = box.row(align=True)
 				row.label(text=" Separate By Mats")

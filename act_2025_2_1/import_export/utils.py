@@ -1,5 +1,14 @@
 import bpy
 
+
+def fbx_texture_options(mode):
+	"""Map ACT texture policy to the stock FBX operator; no custom file copying."""
+	return {
+		"REFERENCE": {"path_mode": "AUTO", "embed_textures": False},
+		"COPY": {"path_mode": "COPY", "embed_textures": False},
+		"EMBED": {"path_mode": "COPY", "embed_textures": True},
+	}[mode]
+
 # Export Model
 def export_model(path, name):
 	act = bpy.context.scene.act
@@ -62,6 +71,7 @@ def export_fbx(path, name):
 		export_fbx_params["add_leaf_bones"] = act.export_add_leaf_bones
 		export_fbx_params["use_armature_deform_only"] = act.export_only_deform_bones
 		export_fbx_params["colors_type"] = act.export_vc_color_space
+		export_fbx_params.update(fbx_texture_options(act.fbx_texture_mode))
 
 	allowed_args = bpy.ops.export_scene.fbx.get_rna_type().properties.keys()
 	export_params = {k: v for k, v in export_fbx_params.items() if k in allowed_args}

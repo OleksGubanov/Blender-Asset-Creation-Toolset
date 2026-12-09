@@ -74,6 +74,7 @@ def copy_prefs_to_props(force = False):
 		props.export_path = prefs.export_path
 		props.export_target_engine = prefs.export_target_engine
 		props.export_custom_options = prefs.export_custom_options
+		props.fbx_texture_mode = prefs.fbx_texture_mode
 		props.export_loose_edges = prefs.export_loose_edges
 		props.export_tangent_space = prefs.export_tangent_space
 		props.export_smoothing = prefs.export_smoothing

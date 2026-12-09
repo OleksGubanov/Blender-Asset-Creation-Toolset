@@ -13,6 +13,12 @@ EXPORT_FORMAT_ITEMS = (("FBX", "FBX", ""),
 						("OBJ", "OBJ", ""),
 						("GLTF", "GLTF", ""))
 
+FBX_TEXTURE_MODE_ITEMS = (
+	("REFERENCE", "Reference Only", "Keep references to original image files (Blender Auto path mode); do not copy or embed textures"),
+	("COPY", "Copy Textures", "Copy recognized image files to the FBX media folder using Blender's standard exporter"),
+	("EMBED", "Embed Textures", "Embed recognized image files in the FBX using Blender's standard exporter"),
+)
+
 GLTF_IMAGE_FORMAT_ITEMS = (("AUTO", "Auto", ""),
 							("JPEG", "JPEG", ""),
 							("WEBP", "WebP", ""),

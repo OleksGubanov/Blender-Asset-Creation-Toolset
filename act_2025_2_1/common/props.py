@@ -73,6 +73,7 @@ class ACTAddonProps(bpy.types.PropertyGroup):
 	export_path: StringProperty(name="", description="Path for Export FBX", subtype="DIR_PATH")
 	#Custom Export Options props
 	export_custom_options: BoolProperty(description="Custom FBX Export Options")
+	fbx_texture_mode: EnumProperty(name="Texture Mode", items=FBX_TEXTURE_MODE_ITEMS, default="REFERENCE")
 	export_loose_edges: BoolProperty(name="", description="Loose Edges")
 	export_tangent_space: BoolProperty(name="", description="Tangent Space")
 	export_smoothing: EnumProperty(name="", items=EXPORT_SMOOTHING_ITEMS)
