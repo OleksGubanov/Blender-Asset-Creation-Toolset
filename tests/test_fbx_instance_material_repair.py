@@ -146,6 +146,39 @@ class RepairTests(unittest.TestCase):
                 self.assertEqual(repair.repair_file(path, plan)["added_material_links"], 0)
                 self.assertEqual(path.read_bytes(), changed)
 
+    def test_sixteen_wall_regression(self):
+        # Reproduce the reported 12 + 4 wall instances and 14 missing links.
+        material = "T_SciFiCity_Buildings_B_Wall_T1"
+        objects = [mesh(1, b"Wall_01"), mesh(2, b"Wall_02"),
+                   node(b"Material", 3, material.encode() + b"\x00\x01Material", b"")]
+        links = []
+        plan = {}
+        mid = 100
+        for gid, count in ((1, 12), (2, 4)):
+            for index in range(count):
+                name = f"Wall_{gid:02}_T1.{index:03}|SM_Wall_{gid:02}|Dupli|"
+                objects.append(node(b"Model", mid, name.encode() + b"\x00\x01Model", b"Mesh"))
+                links.append(node(b"C", b"OO", gid, mid))
+                if index == 0:
+                    links.append(node(b"C", b"OO", 3, mid))
+                plan[name] = (gid, (material,))
+                mid += 1
+        doc = fbx.Document(7400, [
+            fbx.Node(b"Objects", 0, b"", objects, True),
+            fbx.Node(b"Connections", 0, b"", links, True),
+        ])
+        before = signatures(doc)[0]
+        result = repair.repair_document(doc, plan)
+        self.assertEqual(result, {"mesh_models": 16, "unique_geometry": 2,
+                                  "already_correct_models": 2, "repaired_models": 14,
+                                  "added_material_links": 14})
+        self.assertEqual(signatures(doc)[0], before)
+        audit = repair.instances.audit_document(doc, {n: mats for n, (_, mats) in plan.items()})
+        self.assertEqual(audit["material_assignments"], {material: 16})
+        self.assertEqual(audit["without_material_links"], [])
+        self.assertEqual(audit["material_mismatches"], [])
+        self.assertEqual(repair.repair_document(doc, plan)["added_material_links"], 0)
+
     def test_native_name(self):
         root = NS(name="Wall.001", library=None)
         source = NS(name="SM_Wall", library=None)
