@@ -6,6 +6,16 @@ from ..common import utils as common_utils
 package_name = common_utils.get_package_name()
 
 
+def draw_file_node_group_cleanup(layout, act):
+	box = layout.box()
+	row = box.row()
+	op = row.operator(operators.CleanupFileNodeGroups.bl_idname)
+	op.verify = act.cleanup_node_groups_verify
+	op.keep_protected = act.cleanup_node_groups_keep_protected
+	box.row().prop(act, "cleanup_node_groups_verify")
+	box.row().prop(act, "cleanup_node_groups_keep_protected")
+
+
 class VIEW3D_PT_act_other_tools_panel(bpy.types.Panel):
 	bl_label = "Other Tools"
 	bl_space_type = "VIEW_3D"
@@ -15,13 +25,17 @@ class VIEW3D_PT_act_other_tools_panel(bpy.types.Panel):
 	@classmethod
 	def poll(cls, context):
 		prefs = context.preferences.addons[package_name].preferences
-		return (context.object is not None and context.active_object is not None
-		        and context.mode in {"OBJECT", "EDIT_ARMATURE", "PAINT_WEIGHT"} and prefs.other_enable)
+		return prefs.other_enable and (context.mode == "OBJECT" or
+		        (context.active_object is not None and context.mode in {"EDIT_ARMATURE", "PAINT_WEIGHT"}))
 
 	def draw(self, context):
 		act = context.scene.act
 
 		layout = self.layout
+
+		if context.mode == "OBJECT" and context.active_object is None:
+			draw_file_node_group_cleanup(layout, act)
+			return
 
 		if context.mode == "OBJECT":
 			row = layout.row()
@@ -67,11 +81,7 @@ class VIEW3D_PT_act_other_tools_panel(bpy.types.Panel):
 			row = box.row()
 			row.prop(act, "delete_empty_meshes", text="Also delete empty meshes")
 
-			row = layout.row()
-			row.operator(operators.CleanupDuplicatedGeometryNodes.bl_idname, text="Cleanup Geo Nodes (Name)")
-
-			row = layout.row()
-			row.operator(operators.CleanupVerifiedGeometryNodes.bl_idname)
+			draw_file_node_group_cleanup(layout, act)
 
 		if context.mode == "EDIT_ARMATURE":
 			row = layout.row()

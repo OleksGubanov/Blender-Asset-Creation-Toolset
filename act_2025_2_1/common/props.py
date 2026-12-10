@@ -134,6 +134,16 @@ class ACTAddonProps(bpy.types.PropertyGroup):
 	# Cleanup Empties: Also delete empty meshes
 	delete_empty_meshes: BoolProperty(description="Also delete empty meshes", default=True)
 # endregion
+# region File-wide duplicate cleanup
+	cleanup_materials_verify: BoolProperty(name="Verify Contents", default=True,
+		description="Compare node graphs and material settings, in addition to numbered names")
+	cleanup_materials_keep_protected: BoolProperty(name="Keep Assets / Fake Users", default=True,
+		description="Skip merging marked asset or fake-user duplicates; restoring a missing original may still rename one")
+	cleanup_node_groups_verify: BoolProperty(name="Verify Contents", default=True,
+		description="Compare node graphs and settings, in addition to numbered names")
+	cleanup_node_groups_keep_protected: BoolProperty(name="Keep Assets / Fake Users", default=True,
+		description="Skip merging marked asset or fake-user duplicates; restoring a missing original may still rename one")
+# endregion
 # region Debug props
 	debug: BoolProperty(description="Enable Debug Mode")
 # endregion

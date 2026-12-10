@@ -4,7 +4,7 @@ from datetime import datetime
 from collections import defaultdict
 
 from ..common import utils as common_utils
-from ..common import duplicate_verifier
+from ..common import duplicate_verifier, duplicate_cleanup
 from . import utils
 
 # Clear custom split normals
@@ -637,6 +637,30 @@ def _cleanup_duplicated_geometry_nodes(self, context, verified=False):
 	return {"FINISHED"}
 
 
+class CleanupFileNodeGroups(bpy.types.Operator):
+	"""Clean numbered duplicate node groups of every type in the entire blend file"""
+	bl_idname = "object.act_cleanup_file_node_groups"
+	bl_label = "Cleanup Duplicated Node Groups"
+	bl_description = "Cleanup numbered Geometry, Shader, Compositor and other same-type node groups across the blend file"
+	bl_options = {"REGISTER", "UNDO"}
+
+	verify: bpy.props.BoolProperty(name="Verify Contents", default=True)
+	keep_protected: bpy.props.BoolProperty(name="Keep Assets / Fake Users", default=True)
+
+	@classmethod
+	def poll(cls, context):
+		return context.mode == "OBJECT"
+
+	def invoke(self, context, event):
+		return context.window_manager.invoke_confirm(self, event)
+
+	def execute(self, context):
+		return duplicate_cleanup.run_cleanup(
+			self, context, "node_groups", self.verify, self.keep_protected,
+			modifier_snapshot=_gn_snapshot, modifier_restore=_gn_restore,
+		)
+
+
 classes = (
 	ClearNormals,
 	CalcNormals,
@@ -648,6 +672,7 @@ classes = (
 	CleanupEmpties,
 	CleanupDuplicatedGeometryNodes,
 	CleanupVerifiedGeometryNodes,
+	CleanupFileNodeGroups,
 )
 
 

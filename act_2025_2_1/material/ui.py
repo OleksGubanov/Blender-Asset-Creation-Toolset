@@ -65,6 +65,16 @@ class CallSelectTextureMenu(bpy.types.Operator):
 		return {"FINISHED"}
 
 
+def draw_file_material_cleanup(layout, act):
+	box = layout.box()
+	row = box.row()
+	op = row.operator(operators.CleanupFileMaterials.bl_idname)
+	op.verify = act.cleanup_materials_verify
+	op.keep_protected = act.cleanup_materials_keep_protected
+	box.row().prop(act, "cleanup_materials_verify")
+	box.row().prop(act, "cleanup_materials_keep_protected")
+
+
 # Material tools UI panel in 3D View
 class VIEW3D_PT_act_material_tools_panel(bpy.types.Panel):
 	bl_label = "Material/Texture Tools"
@@ -75,12 +85,16 @@ class VIEW3D_PT_act_material_tools_panel(bpy.types.Panel):
 	@classmethod
 	def poll(cls, context):
 		prefs = context.preferences.addons[package_name].preferences
-		return (context.object is not None and context.active_object is not None
-		        and context.mode in {"OBJECT", "EDIT_MESH"} and prefs.material_enable)
+		return prefs.material_enable and (context.mode == "OBJECT" or
+		        (context.mode == "EDIT_MESH" and context.active_object is not None))
 
 	def draw(self, context):
 		act = context.scene.act
 		layout = self.layout
+
+		if context.mode == "OBJECT" and context.active_object is None:
+			draw_file_material_cleanup(layout, act)
+			return
 
 		if context.mode == "OBJECT":
 			box = layout.box()
@@ -99,11 +113,7 @@ class VIEW3D_PT_act_material_tools_panel(bpy.types.Panel):
 			row = layout.row()
 			row.operator(operators.DeleteUnusedMaterials.bl_idname)
 
-			row = layout.row()
-			row.operator(operators.DeleteDuplicatedMaterials.bl_idname, text="Cleanup Materials (Name)")
-
-			row = layout.row()
-			row.operator(operators.CleanupVerifiedMaterials.bl_idname)
+			draw_file_material_cleanup(layout, act)
 
 			box = layout.box()
 			row = box.row()

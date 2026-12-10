@@ -7,7 +7,7 @@ import sys
 from datetime import datetime
 
 from ..common import utils as common_utils
-from ..common import duplicate_verifier
+from ..common import duplicate_verifier, duplicate_cleanup
 
 # Palette texture creator
 class CreatePalette(bpy.types.Operator):
@@ -1062,6 +1062,30 @@ class CleanupVerifiedMaterials(bpy.types.Operator):
 		return {"FINISHED"}
 
 
+# File-wide cleanup has its own operator ID; legacy selection operators remain
+# available to existing scripts.
+class CleanupFileMaterials(bpy.types.Operator):
+	"""Clean numbered duplicate materials in the entire blend file"""
+	bl_idname = "object.act_cleanup_file_materials"
+	bl_label = "Cleanup Duplicated Materials"
+	bl_description = "Cleanup numbered materials across the entire blend file, without selecting objects"
+	bl_options = {"REGISTER", "UNDO"}
+
+	verify: bpy.props.BoolProperty(name="Verify Contents", default=True)
+	keep_protected: bpy.props.BoolProperty(name="Keep Assets / Fake Users", default=True)
+
+	@classmethod
+	def poll(cls, context):
+		return context.mode == "OBJECT"
+
+	def invoke(self, context, event):
+		return context.window_manager.invoke_confirm(self, event)
+
+	def execute(self, context):
+		return duplicate_cleanup.run_cleanup(self, context, "materials",
+		                                      self.verify, self.keep_protected)
+
+
 # Select texture in UV Editor from active material (See Select_Texture_Menu)
 class TextureFromActiveMaterial(bpy.types.Operator):
 	"""Select Texture In UV Editor From Active Material"""
@@ -1092,6 +1116,7 @@ classes = (
 	DeleteUnusedMaterials,
 	DeleteDuplicatedMaterials,
 	CleanupVerifiedMaterials,
+	CleanupFileMaterials,
 	TextureFromActiveMaterial,
 )
 
