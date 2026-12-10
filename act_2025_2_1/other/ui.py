@@ -68,7 +68,10 @@ class VIEW3D_PT_act_other_tools_panel(bpy.types.Panel):
 			row.prop(act, "delete_empty_meshes", text="Also delete empty meshes")
 
 			row = layout.row()
-			row.operator(operators.CleanupDuplicatedGeometryNodes.bl_idname)
+			row.operator(operators.CleanupDuplicatedGeometryNodes.bl_idname, text="Cleanup Geo Nodes (Name)")
+
+			row = layout.row()
+			row.operator(operators.CleanupVerifiedGeometryNodes.bl_idname)
 
 		if context.mode == "EDIT_ARMATURE":
 			row = layout.row()

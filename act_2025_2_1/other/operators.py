@@ -5,6 +5,7 @@ from datetime import datetime
 from collections import defaultdict
 
 from ..common import utils as common_utils
+from ..common import duplicate_verifier
 from . import utils
 
 # Clear custom split normals
@@ -513,93 +514,122 @@ class CleanupDuplicatedGeometryNodes(bpy.types.Operator):
 		return context.window_manager.invoke_confirm(self, event)
 
 	def execute(self, context):
-		start_time = datetime.now()
-		selected = list(context.selected_objects)
-		checked = replaced = skipped = deleted = retained = rollback_failed = 0
-		cleanup = {}
-		signatures = {}
-		print(f"[ACT] Cleanup Duplicated Geometry Nodes: start ({len(selected)} selected objects)", flush=True)
+		return _cleanup_duplicated_geometry_nodes(self, context, verified=False)
 
-		for obj in selected:
-			for modifier in obj.modifiers:
-				if modifier.type != "NODES" or modifier.node_group is None:
-					continue
-				checked += 1
-				old = modifier.node_group
-				old_name = old.name
-				base_name = re.sub(r"(?:\.[0-9]{3,})+$", "", old_name)
-				if base_name == old_name or not base_name:
-					continue
-				original = bpy.data.node_groups.get(base_name)
-				reason = None
-				if not getattr(obj, "is_editable", True) or obj.library or obj.override_library:
-					reason = "linked or overridden object"
-				elif old.library or old.override_library:
-					reason = "linked or overridden duplicate group"
-				elif original is None or original.bl_idname != "GeometryNodeTree":
-					reason = "no matching Geometry Nodes original"
-				elif original.library or original.override_library:
-					reason = "linked or overridden original group"
-				elif len(getattr(modifier, "bakes", ())):
-					reason = "modifier has bake/simulation entries"
-				else:
-					for group in (old, original):
-						if group not in signatures:
-							signatures[group] = _gn_interface_signature(group)
-					if signatures[old] != signatures[original]:
-						reason = "incompatible socket interface"
-				if reason:
-					skipped += 1
-					print(f"[ACT] Skipped {obj.name}/{modifier.name}: {old_name} ({reason})", flush=True)
-					continue
 
-				try:
-					snapshot = _gn_snapshot(modifier)
-				except Exception as exc:
-					skipped += 1
-					print(f"[ACT] Skipped {obj.name}/{modifier.name}: cannot read settings: {exc}", flush=True)
-					continue
-				try:
-					modifier.node_group = original
-					_gn_restore(modifier, snapshot)
-				except Exception as exc:
-					skipped += 1
-					try:
-						if modifier.node_group != old:
-							modifier.node_group = old
-						_gn_restore(modifier, snapshot)
-					except Exception as rollback_exc:
-						rollback_failed += 1
-						print(f"[ACT] ROLLBACK FAILED {obj.name}/{modifier.name}: {rollback_exc}. Use Undo.", flush=True)
-					print(f"[ACT] Skipped {obj.name}/{modifier.name}: {old_name} ({exc})", flush=True)
-					continue
-				replaced += 1
-				cleanup[old] = old_name
-				print(f"[ACT] Replaced {obj.name}/{modifier.name}: {old_name} -> {original.name}", flush=True)
+class CleanupVerifiedGeometryNodes(bpy.types.Operator):
+	"""Replace numbered Geometry Nodes groups only if interface, node graph and settings match"""
+	bl_idname = "object.act_cleanup_verified_geometry_nodes"
+	bl_label = "Cleanup Geo Nodes (Verified)"
+	bl_description = ("Compare numbered group names, interfaces, nodes, socket values, links and "
+	                  "referenced datablocks before replacement. Preserve modifier inputs")
+	bl_options = {"REGISTER", "UNDO"}
 
-		# Never unlink other users, remove assets/fake users, or purge unrelated data.
-		for group, name in cleanup.items():
-			if group.users == 0 and not group.use_fake_user and group.asset_data is None:
-				try:
-					bpy.data.node_groups.remove(group, do_unlink=False)
-					deleted += 1
-					print(f"[ACT] Removed unused node group: {name}", flush=True)
-				except RuntimeError as exc:
-					retained += 1
-					print(f"[ACT] Kept {name}: {exc}", flush=True)
+	@classmethod
+	def poll(cls, context):
+		return context.mode == "OBJECT" and bool(context.selected_objects)
+
+	def execute(self, context):
+		return _cleanup_duplicated_geometry_nodes(self, context, verified=True)
+
+
+def _cleanup_duplicated_geometry_nodes(self, context, verified=False):
+	start_time = datetime.now()
+	selected = list(context.selected_objects)
+	checked = replaced = skipped = deleted = retained = rollback_failed = 0
+	cleanup = {}
+	signatures = {}
+	verifier = duplicate_verifier.DuplicateVerifier() if verified else None
+	label = "Verified Geometry Nodes" if verified else "Cleanup Duplicated Geometry Nodes"
+	print(f"[ACT] {label}: start ({len(selected)} selected objects)", flush=True)
+
+	for obj in selected:
+		for modifier in obj.modifiers:
+			if modifier.type != "NODES" or modifier.node_group is None:
+				continue
+			checked += 1
+			old = modifier.node_group
+			old_name = old.name
+			base_name = re.sub(r"(?:\.[0-9]{3,})+$", "", old_name)
+			if base_name == old_name or not base_name:
+				continue
+			original = bpy.data.node_groups.get(base_name)
+			reason = None
+			if not getattr(obj, "is_editable", True) or obj.library or obj.override_library:
+				reason = "linked or overridden object"
+			elif old.library or old.override_library:
+				reason = "linked or overridden duplicate group"
+			elif original is None or original.bl_idname != "GeometryNodeTree":
+				reason = "no matching Geometry Nodes original"
+			elif original.library or original.override_library:
+				reason = "linked or overridden original group"
+			elif len(getattr(modifier, "bakes", ())):
+				reason = "modifier has bake/simulation entries"
 			else:
-				retained += 1
-				print(f"[ACT] Kept {name}: users={group.users}, fake_user={group.use_fake_user}, asset={group.asset_data is not None}", flush=True)
+				for group in (old, original):
+					if group not in signatures:
+						signatures[group] = _gn_interface_signature(group)
+				if signatures[old] != signatures[original]:
+					reason = "incompatible socket interface"
+			if verified and reason is None:
+				if old.asset_data is not None:
+					reason = "duplicate is a marked asset"
+				else:
+					match, detail = verifier.compare(original, old)
+					if not match:
+						reason = detail
+			if reason:
+				skipped += 1
+				print(f"[ACT] Skipped {obj.name}/{modifier.name}: {old_name} ({reason})", flush=True)
+				continue
 
-		elapsed = (datetime.now() - start_time).total_seconds()
-		print(f"[ACT] Cleanup Duplicated Geometry Nodes: checked={checked}, "
-		      f"replaced={replaced}, deleted_groups={deleted}, retained_groups={retained}, "
-		      f"skipped={skipped}, rollback_failed={rollback_failed}, time={elapsed:.3f}s", flush=True)
-		if rollback_failed:
-			self.report({"WARNING"}, "Some settings could not be restored. Use Undo and check the console.")
+			try:
+				snapshot = _gn_snapshot(modifier)
+			except Exception as exc:
+				skipped += 1
+				print(f"[ACT] Skipped {obj.name}/{modifier.name}: cannot read settings: {exc}", flush=True)
+				continue
+			try:
+				modifier.node_group = original
+				_gn_restore(modifier, snapshot)
+			except Exception as exc:
+				skipped += 1
+				try:
+					if modifier.node_group != old:
+						modifier.node_group = old
+					_gn_restore(modifier, snapshot)
+				except Exception as rollback_exc:
+					rollback_failed += 1
+					print(f"[ACT] ROLLBACK FAILED {obj.name}/{modifier.name}: {rollback_exc}. Use Undo.", flush=True)
+				print(f"[ACT] Skipped {obj.name}/{modifier.name}: {old_name} ({exc})", flush=True)
+				continue
+			replaced += 1
+			cleanup[old] = old_name
+			print(f"[ACT] Replaced {obj.name}/{modifier.name}: {old_name} -> {original.name}", flush=True)
+
+	# Never unlink other users, remove assets/fake users, or purge unrelated data.
+	for group, name in cleanup.items():
+		if group.users == 0 and not group.use_fake_user and group.asset_data is None:
+			try:
+				bpy.data.node_groups.remove(group, do_unlink=False)
+				deleted += 1
+				print(f"[ACT] Removed unused node group: {name}", flush=True)
+			except RuntimeError as exc:
+				retained += 1
+				print(f"[ACT] Kept {name}: {exc}", flush=True)
 		else:
-			self.report({"INFO"}, f"Replaced {replaced} modifiers; removed {deleted} groups; skipped {skipped}")
-		return {"FINISHED"}
+			retained += 1
+			print(f"[ACT] Kept {name}: users={group.users}, fake_user={group.use_fake_user}, asset={group.asset_data is not None}", flush=True)
+
+	elapsed = (datetime.now() - start_time).total_seconds()
+	print(f"[ACT] {label}: checked={checked}, "
+	      f"replaced={replaced}, deleted_groups={deleted}, retained_groups={retained}, "
+	      f"skipped={skipped}, rollback_failed={rollback_failed}, time={elapsed:.3f}s", flush=True)
+	if rollback_failed:
+		self.report({"WARNING"}, "Some settings could not be restored. Use Undo and check the console.")
+	else:
+		self.report({"INFO"}, f"Replaced {replaced} modifiers; removed {deleted} groups; skipped {skipped}")
+	return {"FINISHED"}
 
 
 classes = (
@@ -612,6 +642,7 @@ classes = (
 	SelectNegativeScaledObjects,
 	CleanupEmpties,
 	CleanupDuplicatedGeometryNodes,
+	CleanupVerifiedGeometryNodes,
 )
 
 
