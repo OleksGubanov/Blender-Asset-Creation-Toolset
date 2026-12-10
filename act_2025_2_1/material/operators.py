@@ -864,28 +864,63 @@ class DeleteUnusedMaterials(bpy.types.Operator):
 	bl_label = "Delete Unused Materials"
 	bl_options = {"REGISTER", "UNDO"}
 
+	@classmethod
+	def poll(cls, context):
+		return context.mode == "OBJECT" and bool(context.selected_objects)
+
 	def execute(self, context):
 		start_time = datetime.now()
-		selected_obj = context.selected_objects
+		selected_obj = list(context.selected_objects)
 		active_obj = context.active_object
+		processed = removed = empty = unsupported = blocked = errors = 0
+		candidates = []
+		print(f"[ACT] Delete Unused Materials: start ({len(selected_obj)} selected objects)", flush=True)
+		for obj in selected_obj:
+			if obj.type not in {"MESH", "CURVE", "SURFACE", "META", "FONT"}:
+				unsupported += 1
+			elif not obj.material_slots:
+				empty += 1
+			else:
+				candidates.append(obj)
 
-		# Delete Unused Materials
-		for x in selected_obj:
-			bpy.ops.object.select_all(action="DESELECT")
-			x.select_set(True)
-			context.view_layer.objects.active = x
+		if candidates:
+			try:
+				# Isolate each object as before, but avoid deselect-all for every object.
+				bpy.ops.object.select_all(action="DESELECT")
+				for index, obj in enumerate(candidates, 1):
+					before = len(obj.material_slots)
+					if not before:  # A previous object may have shared this mesh data.
+						empty += 1
+						continue
+					try:
+						obj.select_set(True)
+						context.view_layer.objects.active = obj
+						if bpy.ops.object.material_slot_remove_unused.poll():
+							bpy.ops.object.material_slot_remove_unused()
+							processed += 1
+						else:
+							blocked += 1
+							print(f"[ACT] Skipped {obj.name}: material operator poll failed", flush=True)
+					except RuntimeError as exc:
+						errors += 1
+						print(f"[ACT] Material cleanup failed for {obj.name}: {exc}", flush=True)
+					finally:
+						removed += max(0, before - len(obj.material_slots))
+						obj.select_set(False)
+					if index % 100 == 0:
+						print(f"[ACT] Material cleanup: {index}/{len(candidates)} candidates", flush=True)
+			finally:
+				for obj in selected_obj:
+					obj.select_set(True)
+				context.view_layer.objects.active = active_obj
 
-			if x.type in ["MESH", "CURVE", "SURFACE", "META", "FONT"]:
-				if bpy.ops.object.material_slot_remove_unused.poll():
-					bpy.ops.object.material_slot_remove_unused()
-
-		# Select again objects
-		for j in selected_obj:
-			j.select_set(True)
-
-		context.view_layer.objects.active = active_obj
-
-		common_utils.print_execution_time("Delete Unused Materials", start_time)
+		elapsed = (datetime.now() - start_time).total_seconds()
+		print(f"[ACT] Delete Unused Materials: selected={len(selected_obj)}, "
+		      f"processed={processed}, removed_slots={removed}, empty={empty}, "
+		      f"unsupported={unsupported}, poll_failed={blocked}, errors={errors}, "
+		      f"time={elapsed:.3f}s", flush=True)
+		self.report({"WARNING"} if blocked or errors else {"INFO"},
+		            f"Removed {removed} unused slots; skipped {empty + unsupported + blocked + errors} objects")
 		return {"FINISHED"}
 
 

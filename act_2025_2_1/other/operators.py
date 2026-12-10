@@ -1,5 +1,6 @@
 import bpy
 import math
+import re
 from datetime import datetime
 from collections import defaultdict
 
@@ -413,6 +414,194 @@ class CleanupEmpties(bpy.types.Operator):
 		return {"FINISHED"}
 
 
+# Geometry Nodes: merge duplicate modifier groups by their Blender name suffix.
+def _gn_interface_signature(group):
+	# The identifier is also used in modifier settings and animation paths.
+	return tuple(
+		(item.identifier, item.name, item.in_out, item.bl_socket_idname,
+		 getattr(item, "hide_in_modifier", False), getattr(item, "hide_value", False),
+		 getattr(item, "default_input", None), getattr(item, "structure_type", None),
+		 getattr(item, "force_non_field", None), getattr(item, "attribute_domain", None),
+		 getattr(item, "layer_selection_field", None), getattr(item, "is_panel_toggle", None))
+		for item in group.interface.items_tree if item.item_type == "SOCKET"
+	)
+
+
+def _gn_copy_value(value):
+	# Copy arrays before switching the tree; RNA wrappers can become invalid.
+	if value is None or isinstance(value, (bool, int, float, str, bytes, bpy.types.ID)):
+		return value
+	if hasattr(value, "to_list"):
+		return tuple(value.to_list())
+	if type(value).__module__ == "mathutils":
+		return value.copy()
+	return tuple(value)
+
+
+def _gn_rna_properties(modifier):
+	# Blender 5.2+ exposes GN settings as dynamic RNA rather than ID properties.
+	root = modifier.properties
+	if root is None:
+		return {}
+	result = {}
+	for item in modifier.node_group.interface.items_tree:
+		if item.item_type != "SOCKET":
+			continue
+		direction = "inputs" if item.in_out == "INPUT" else "outputs"
+		container = getattr(root, direction, None)
+		settings = getattr(container, item.identifier, None)
+		if settings is None:
+			continue
+		for attr in ("type", "value", "attribute_name"):
+			prop = settings.bl_rna.properties.get(attr)
+			if prop is not None and not prop.is_readonly:
+				result[(direction, item.identifier, attr)] = (settings, attr)
+	return result
+
+
+def _gn_snapshot(modifier):
+	if bpy.app.version >= (5, 2, 0):
+		return {key: _gn_copy_value(getattr(owner, attr))
+		        for key, (owner, attr) in _gn_rna_properties(modifier).items()}
+	keys = set()
+	for item in modifier.node_group.interface.items_tree:
+		if item.item_type == "SOCKET":
+			keys.update((item.identifier, item.identifier + "_use_attribute",
+			             item.identifier + "_attribute_name"))
+	return {key: _gn_copy_value(modifier[key]) for key in modifier.keys() if key in keys}
+
+
+def _gn_restore(modifier, snapshot):
+	current = _gn_snapshot(modifier)
+	if current.keys() != snapshot.keys():
+		raise ValueError("modifier input/output properties differ")
+	if bpy.app.version >= (5, 2, 0):
+		for key, value in snapshot.items():
+			# Look up the RNA wrapper again after each write.
+			owner, attr = _gn_rna_properties(modifier)[key]
+			if _gn_copy_value(getattr(owner, attr)) != value:
+				setattr(owner, attr, value)
+	else:
+		for key, value in snapshot.items():
+			if _gn_copy_value(modifier[key]) != value:
+				if isinstance(value, tuple):
+					array = modifier[key]
+					if len(array) != len(value):
+						raise ValueError("modifier array length differs")
+					for index, component in enumerate(value):
+						array[index] = component
+				else:
+					modifier[key] = value
+	if _gn_snapshot(modifier) != snapshot:
+		raise ValueError("could not preserve modifier input/output values")
+
+
+class CleanupDuplicatedGeometryNodes(bpy.types.Operator):
+	"""Replace numbered Geometry Nodes groups on selected objects with compatible originals"""
+	bl_idname = "object.act_cleanup_duplicated_geometry_nodes"
+	bl_label = "Cleanup Duplicated Geometry Nodes"
+	bl_description = ("Replace .001/.002 Geometry Nodes modifier groups on selected objects by name, "
+	                  "preserve compatible modifier inputs, and remove groups with no remaining users. "
+	                  "Node graph contents are not compared")
+	bl_options = {"REGISTER", "UNDO"}
+
+	@classmethod
+	def poll(cls, context):
+		return context.mode == "OBJECT" and bool(context.selected_objects)
+
+	def invoke(self, context, event):
+		return context.window_manager.invoke_confirm(self, event)
+
+	def execute(self, context):
+		start_time = datetime.now()
+		selected = list(context.selected_objects)
+		checked = replaced = skipped = deleted = retained = rollback_failed = 0
+		cleanup = {}
+		signatures = {}
+		print(f"[ACT] Cleanup Duplicated Geometry Nodes: start ({len(selected)} selected objects)", flush=True)
+
+		for obj in selected:
+			for modifier in obj.modifiers:
+				if modifier.type != "NODES" or modifier.node_group is None:
+					continue
+				checked += 1
+				old = modifier.node_group
+				old_name = old.name
+				base_name = re.sub(r"(?:\.[0-9]{3,})+$", "", old_name)
+				if base_name == old_name or not base_name:
+					continue
+				original = bpy.data.node_groups.get(base_name)
+				reason = None
+				if not getattr(obj, "is_editable", True) or obj.library or obj.override_library:
+					reason = "linked or overridden object"
+				elif old.library or old.override_library:
+					reason = "linked or overridden duplicate group"
+				elif original is None or original.bl_idname != "GeometryNodeTree":
+					reason = "no matching Geometry Nodes original"
+				elif original.library or original.override_library:
+					reason = "linked or overridden original group"
+				elif len(getattr(modifier, "bakes", ())):
+					reason = "modifier has bake/simulation entries"
+				else:
+					for group in (old, original):
+						if group not in signatures:
+							signatures[group] = _gn_interface_signature(group)
+					if signatures[old] != signatures[original]:
+						reason = "incompatible socket interface"
+				if reason:
+					skipped += 1
+					print(f"[ACT] Skipped {obj.name}/{modifier.name}: {old_name} ({reason})", flush=True)
+					continue
+
+				try:
+					snapshot = _gn_snapshot(modifier)
+				except Exception as exc:
+					skipped += 1
+					print(f"[ACT] Skipped {obj.name}/{modifier.name}: cannot read settings: {exc}", flush=True)
+					continue
+				try:
+					modifier.node_group = original
+					_gn_restore(modifier, snapshot)
+				except Exception as exc:
+					skipped += 1
+					try:
+						if modifier.node_group != old:
+							modifier.node_group = old
+						_gn_restore(modifier, snapshot)
+					except Exception as rollback_exc:
+						rollback_failed += 1
+						print(f"[ACT] ROLLBACK FAILED {obj.name}/{modifier.name}: {rollback_exc}. Use Undo.", flush=True)
+					print(f"[ACT] Skipped {obj.name}/{modifier.name}: {old_name} ({exc})", flush=True)
+					continue
+				replaced += 1
+				cleanup[old] = old_name
+				print(f"[ACT] Replaced {obj.name}/{modifier.name}: {old_name} -> {original.name}", flush=True)
+
+		# Never unlink other users, remove assets/fake users, or purge unrelated data.
+		for group, name in cleanup.items():
+			if group.users == 0 and not group.use_fake_user and group.asset_data is None:
+				try:
+					bpy.data.node_groups.remove(group, do_unlink=False)
+					deleted += 1
+					print(f"[ACT] Removed unused node group: {name}", flush=True)
+				except RuntimeError as exc:
+					retained += 1
+					print(f"[ACT] Kept {name}: {exc}", flush=True)
+			else:
+				retained += 1
+				print(f"[ACT] Kept {name}: users={group.users}, fake_user={group.use_fake_user}, asset={group.asset_data is not None}", flush=True)
+
+		elapsed = (datetime.now() - start_time).total_seconds()
+		print(f"[ACT] Cleanup Duplicated Geometry Nodes: checked={checked}, "
+		      f"replaced={replaced}, deleted_groups={deleted}, retained_groups={retained}, "
+		      f"skipped={skipped}, rollback_failed={rollback_failed}, time={elapsed:.3f}s", flush=True)
+		if rollback_failed:
+			self.report({"WARNING"}, "Some settings could not be restored. Use Undo and check the console.")
+		else:
+			self.report({"INFO"}, f"Replaced {replaced} modifiers; removed {deleted} groups; skipped {skipped}")
+		return {"FINISHED"}
+
+
 classes = (
 	ClearNormals,
 	CalcNormals,
@@ -422,6 +611,7 @@ classes = (
 	InvertWeightPaintBrush,
 	SelectNegativeScaledObjects,
 	CleanupEmpties,
+	CleanupDuplicatedGeometryNodes,
 )
 
 

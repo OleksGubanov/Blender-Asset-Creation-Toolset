@@ -67,6 +67,9 @@ class VIEW3D_PT_act_other_tools_panel(bpy.types.Panel):
 			row = box.row()
 			row.prop(act, "delete_empty_meshes", text="Also delete empty meshes")
 
+			row = layout.row()
+			row.operator(operators.CleanupDuplicatedGeometryNodes.bl_idname)
+
 		if context.mode == "EDIT_ARMATURE":
 			row = layout.row()
 			row.label(text="Merge Bones:")
