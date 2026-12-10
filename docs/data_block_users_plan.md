@@ -189,3 +189,19 @@ The Outliner command follows the configured category and is hidden when the
 Finder is disabled. No graph or search behavior is changed. Blender can still
 preserve user-defined panel order and collapse state after this migration;
 verify the default layout and preference reload in Blender.
+
+## UI performance follow-up
+
+The first real project scan found one direct user and 95 object users in
+0.874 seconds, but the user reported persistent viewport/UI freezes after
+results appeared. The cause has not been established by runtime profiling.
+Result search strings, filtered rows and the current page are now prepared
+outside panel draw. A native UIList displays at most 12 cached entries, with
+select/inspect actions for its active row instead of three operators per row.
+Only Selected and Current Scene filters use a snapshot when filters change or
+Refresh is pressed. Python panel layout timings are logged on first draw and
+rate-limited for slow draws; ACT Debug enables a five-second aggregate during
+redraws. These timings exclude native GPU and Blender UI drawing. No repeated
+scans or periodic profiling timer are introduced. Compare the same project with
+results shown, collapsed, cleared, and the Finder disabled to isolate any
+remaining problem. Blender runtime tests are still required.
