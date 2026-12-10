@@ -72,14 +72,14 @@ def _socket_state(sockets):
 
 
 def _link_state(tree, node):
+    ranks = duplicate_verifier._multi_input_ranks(tree)
     links = []
     for link in tree.links:
         if link.from_node == node or link.to_node == node:
             links.append((link.from_node.name, link.from_socket.identifier,
                           link.to_node.name, link.to_socket.identifier,
                           getattr(link, "is_muted", False),
-                          getattr(link, "multi_input_sort_id", 0)
-                          if link.to_socket.is_multi_input else 0))
+                          ranks.get(link.as_pointer(), 0)))
     return tuple(sorted(links))
 
 

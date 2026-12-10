@@ -930,7 +930,7 @@ class DeleteDuplicatedMaterials(bpy.types.Operator):
 	"""Delete from Selected Objects Duplicated Materials"""
 	bl_idname = "object.act_delete_duplicated_materials"
 	bl_label = "Cleanup Duplicated Materials"
-	bl_options = {"REGISTER", "UNDO"}
+	bl_options = {"REGISTER", "UNDO", "INTERNAL"}
 
 	def execute(self, context):
 		start_time = datetime.now()
@@ -982,7 +982,7 @@ class CleanupVerifiedMaterials(bpy.types.Operator):
 	bl_label = "Cleanup Materials (Verified)"
 	bl_description = ("Match numbered material names, then compare material settings, nodes, "
 	                  "socket values, links and referenced datablocks. Skip uncertain matches")
-	bl_options = {"REGISTER", "UNDO"}
+	bl_options = {"REGISTER", "UNDO", "INTERNAL"}
 
 	@classmethod
 	def poll(cls, context):

@@ -503,7 +503,7 @@ class CleanupDuplicatedGeometryNodes(bpy.types.Operator):
 	bl_description = ("Replace .001/.002 Geometry Nodes modifier groups on selected objects by name, "
 	                  "preserve compatible modifier inputs, and remove groups with no remaining users. "
 	                  "Node graph contents are not compared")
-	bl_options = {"REGISTER", "UNDO"}
+	bl_options = {"REGISTER", "UNDO", "INTERNAL"}
 
 	@classmethod
 	def poll(cls, context):
@@ -522,7 +522,7 @@ class CleanupVerifiedGeometryNodes(bpy.types.Operator):
 	bl_label = "Cleanup Geo Nodes (Verified)"
 	bl_description = ("Compare numbered group names, interfaces, nodes, socket values, links and "
 	                  "referenced datablocks before replacement. Preserve modifier inputs")
-	bl_options = {"REGISTER", "UNDO"}
+	bl_options = {"REGISTER", "UNDO", "INTERNAL"}
 
 	@classmethod
 	def poll(cls, context):
