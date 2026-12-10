@@ -8,8 +8,10 @@ from bpy.app.handlers import persistent
 from bpy.props import BoolProperty, EnumProperty, IntProperty, StringProperty, PointerProperty
 
 from ..common import data_block_inspector as inspector
+from ..common import utils as common_utils
 
 CATEGORY = "ACT"
+package_name = common_utils.get_package_name()
 PAGE_SIZE = 12
 PICKER_TYPES = (
     ("materials", "Materials", ""), ("node_groups", "Node Groups", ""),
@@ -31,6 +33,17 @@ _menus = []
 _registered = False
 _generation = 0
 _panel_timers = set()
+
+
+def _finder_enabled(context):
+    addon = context.preferences.addons.get(package_name)
+    return bool(addon and addon.preferences.data_block_finder_enable)
+
+
+def _finder_category():
+    # Preferences re-register the panel with the user-defined category.
+    # Use the registered class, including when invoked from the Outliner.
+    return VIEW3D_PT_act_data_block_finder_panel.bl_category
 
 
 def _settings(context):
@@ -66,13 +79,16 @@ def _activate_category(area):
     try:
         if not hasattr(region, "active_panel_category"):
             return False
-        region.active_panel_category = CATEGORY
-        return region.active_panel_category == CATEGORY
+        category = _finder_category()
+        region.active_panel_category = category
+        return region.active_panel_category == category
     except (TypeError, ValueError, RuntimeError, AttributeError):
         return False
 
 
 def show_panel(context):
+    if not _finder_enabled(context):
+        return False
     area = _viewport(context)
     if area is None:
         return False
@@ -314,17 +330,18 @@ def _report_text(report):
 class OUTLINER_OT_act_find_users(bpy.types.Operator):
     bl_idname = "outliner.act_find_users"
     bl_label = "Find Users"
-    bl_description = "Find direct and indirect users of selected Outliner data-blocks; keep results in ACT > Data-block Finder"
+    bl_description = "Find direct and indirect users of selected Outliner data-blocks; keep results in the Data-block Finder panel"
 
     @classmethod
     def poll(cls, context):
-        return bool(_outliner_ids(context))
+        return _finder_enabled(context) and bool(_outliner_ids(context))
 
     def execute(self, context):
         try:
             report = _set_result(context, _outliner_ids(context))
             opened = show_panel(context)
-            suffix = "; ACT > Data-block Finder" if opened else "; open ACT > Data-block Finder in a 3D Viewport"
+            location = f"{_finder_category()} > Data-block Finder"
+            suffix = f"; {location}" if opened else f"; open {location} in a 3D Viewport"
             self.report({"INFO"}, f"Found {report['object_count']} objects, "
                         f"{len(report['rows'])} user IDs{suffix}")
             return {"FINISHED"}
@@ -336,11 +353,15 @@ class OUTLINER_OT_act_find_users(bpy.types.Operator):
 class WM_OT_act_data_users_open(bpy.types.Operator):
     bl_idname = "wm.act_data_users_open"
     bl_label = "Find Data-block Users"
-    bl_description = "Open the ACT sidebar with the Data-block Finder section"
+    bl_description = "Open the configured sidebar with the Data-block Finder section"
+
+    @classmethod
+    def poll(cls, context):
+        return _finder_enabled(context)
 
     def execute(self, context):
         if not show_panel(context):
-            self.report({"WARNING"}, "Open a 3D Viewport and select ACT > Data-block Finder")
+            self.report({"WARNING"}, f"Open a 3D Viewport and select {_finder_category()} > Data-block Finder")
             return {"CANCELLED"}
         return {"FINISHED"}
 
@@ -459,12 +480,18 @@ def _draw_paths(layout, row):
     box.label(text="One shortest path per root.", icon="INFO")
 
 
-class VIEW3D_PT_act_data_users(bpy.types.Panel):
+class VIEW3D_PT_act_data_block_finder_panel(bpy.types.Panel):
     bl_label = "Data-block Finder"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = CATEGORY
+    # New panel ID intentionally ignores the previous experimental layout's
+    # saved sort position. Register after the existing ACT panels.
     bl_order = 100
+
+    @classmethod
+    def poll(cls, context):
+        return _finder_enabled(context)
 
     def draw(self, context):
         layout = self.layout
@@ -548,7 +575,7 @@ class VIEW3D_PT_act_data_users(bpy.types.Panel):
 
 
 def draw_outliner_find_users(self, context):
-    if _outliner_ids(context):
+    if _finder_enabled(context) and _outliner_ids(context):
         self.layout.separator()
         self.layout.operator(OUTLINER_OT_act_find_users.bl_idname, icon="VIEWZOOM")
 
@@ -563,7 +590,7 @@ def invalidate_report(*_args):
 
 classes = (ACTDataUsersSettings, OUTLINER_OT_act_find_users,
            WM_OT_act_data_users_open, WM_OT_act_data_users_action,
-           VIEW3D_PT_act_data_users)
+           VIEW3D_PT_act_data_block_finder_panel)
 
 
 def register():

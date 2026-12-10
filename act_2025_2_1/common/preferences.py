@@ -22,6 +22,7 @@ PANELS_TO_UPDATE = {
     "VIEW3D_PT_act_material_tools_panel": "material_panel_category",
     "VIEW3D_PT_act_other_tools_panel": "other_panel_category",
 	"VIEW3D_PT_act_geometry_tools_panel": "geometry_panel_category",
+	"VIEW3D_PT_act_data_block_finder_panel": "data_block_finder_panel_category",
 }
 
 package_name = utils.get_package_name()
@@ -99,6 +100,12 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 		default=True,
 		update=update_save_config)
 
+	data_block_finder_enable: BoolProperty(
+		name="Data-block Finder",
+		description="Show/Hide Data-block Finder UI Panel and Outliner Find Users command",
+		default=True,
+		update=update_save_config)
+
 	uv_view3d_enable: BoolProperty(
 		name="UV Tools (3D View)",
 		description="Show/Hide UV Tools (3D View) UI Panel",
@@ -168,6 +175,12 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 
 	geometry_panel_category: StringProperty(
 		description="Choose a name for the category of the Geometry panel",
+		default="ACT",
+		update=update_panel_categories
+	)
+
+	data_block_finder_panel_category: StringProperty(
+		description="Choose a name for the category of the Data-block Finder panel",
 		default="ACT",
 		update=update_panel_categories
 	)
@@ -345,6 +358,11 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 			row.prop(self, "geometry_enable")
 			if self.geometry_enable:
 				row.prop(self, "geometry_panel_category", text="Panel")
+
+			row = box.row(align=True)
+			row.prop(self, "data_block_finder_enable")
+			if self.data_block_finder_enable:
+				row.prop(self, "data_block_finder_panel_category", text="Panel")
 
 		box = layout.box()
 		row = box.row()

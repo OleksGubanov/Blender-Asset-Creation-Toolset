@@ -176,3 +176,16 @@ moving it into the main ACT tab, removing the Other Tools shortcut, and fixing
 the missing `add` callback in both modifier and constraint pointer traversal.
 The fix includes a static AST regression test and an extended Blender smoke
 test. The revised Blender UI and runtime traversal still need user testing.
+
+## Panel preferences integration
+
+Data-block Finder is a normal ACT panel configurable under Preferences >
+Visibility and Category for Panels. It is enabled by default, with category
+ACT. Both settings use ACT's existing JSON preferences persistence and reset
+defaults. Its panel registration is last in the category update map, after
+Geometry Tools, and retains bl_order = 100. The panel type was renamed once
+to avoid restoring the incorrectly saved position from the experimental build.
+The Outliner command follows the configured category and is hidden when the
+Finder is disabled. No graph or search behavior is changed. Blender can still
+preserve user-defined panel order and collapse state after this migration;
+verify the default layout and preference reload in Blender.
