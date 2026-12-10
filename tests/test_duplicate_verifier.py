@@ -29,6 +29,9 @@ shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
 copy = mat.copy()
 equal(mat, copy)
 copy.node_tree.nodes[shader.name].location.x += 100
+copy.node_tree.nodes[shader.name].label = "Editor-only label"
+copy.node_tree.nodes[shader.name].hide = True
+copy.node_tree.nodes[shader.name].select = False
 equal(mat, copy)
 copy.node_tree.nodes[shader.name].inputs["Roughness"].default_value = 0.19
 different(mat, copy)
@@ -54,6 +57,10 @@ output = gn.nodes.new("NodeGroupOutput")
 gn.links.new(source.outputs["Geometry"], output.inputs["Geometry"])
 copy = gn.copy()
 equal(gn, copy)
+copy.nodes[source.name].location.y += 100
+copy.nodes[source.name].label = "Editor-only label"
+copy.interface.items_tree[width.name].description = "Editor tooltip"
+equal(gn, copy)
 copy.interface.items_tree[width.name].default_value = 2.0
 different(gn, copy)
 copy = gn.copy()
@@ -62,4 +69,5 @@ different(gn, copy)
 copy = gn.copy()
 copy.links.remove(copy.links[0])
 different(gn, copy)
+assert "default_value" in mod._first_difference((("default_value", 1.0),), (("default_value", 2.0),), "nodes")
 print("ACT duplicate verifier tests passed")

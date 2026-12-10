@@ -23,8 +23,15 @@ _NODE_UI = {
     "location", "location_absolute", "width", "width_hidden", "height",
     "dimensions", "select", "color", "use_custom_color", "label",
     "show_options", "show_preview", "show_texture", "hide",
+    # Node identifier is local to each tree; links and zone pairings use names.
+    "identifier", "parent", "warning_propagation", "show_expanded",
 }
-_SOCKET_UI = {"select", "hide", "display_shape"}
+_SOCKET_UI = {
+    "select", "hide", "display_shape", "show_expanded", "pin_gizmo",
+    "label", "description", "is_icon_visible", "is_inactive", "is_visible",
+    "is_unavailable",
+}
+_INTERFACE_UI = {"select", "description", "default_closed", "menu_expanded", "optional_label"}
 _ID_METADATA = {prop.identifier for prop in bpy.types.ID.bl_rna.properties}
 
 
@@ -34,6 +41,10 @@ def _custom_properties(value, stack):
         keys = tuple(value.keys())
     except (AttributeError, TypeError):
         return ()
+    except RuntimeError as exc:
+        if "idpropert" in str(exc).lower() and "support" in str(exc).lower():
+            return ()
+        raise
     return tuple((key, _value(value[key], stack)) for key in sorted(keys))
 
 
@@ -79,13 +90,16 @@ def _rna(value, stack, skip=()):
             key = prop.identifier
             if key in {"rna_type", "id_data"} or key in skip or key.startswith("bl_"):
                 continue
-            item = getattr(value, key)
-            if prop.type == "COLLECTION":
-                frozen = tuple(_value(entry, stack) for entry in item)
-            elif getattr(prop, "is_array", False):
-                frozen = tuple(_value(entry, stack) for entry in item)
-            else:
-                frozen = _value(item, stack)
+            try:
+                item = getattr(value, key)
+                if prop.type == "COLLECTION":
+                    frozen = tuple(_value(entry, stack) for entry in item)
+                elif getattr(prop, "is_array", False):
+                    frozen = tuple(_value(entry, stack) for entry in item)
+                else:
+                    frozen = _value(item, stack)
+            except Exception as exc:
+                raise Unverified(f"{value.bl_rna.identifier}.{key}: {exc}") from exc
             result.append((key, frozen))
         return (value.bl_rna.identifier, tuple(result), _custom_properties(value, stack))
     finally:
@@ -123,15 +137,33 @@ def _socket_index(sockets, target):
     raise Unverified("link socket not found")
 
 
-def _link_signature(link):
+def _link_signature(link, ranks):
     if not link.from_node or not link.to_node or not link.from_socket or not link.to_socket:
         raise Unverified("incomplete node link")
     return (
         link.from_node.name, _socket_index(link.from_node.outputs, link.from_socket),
         link.to_node.name, _socket_index(link.to_node.inputs, link.to_socket),
         link.is_muted, link.is_valid,
-        getattr(link, "multi_input_sort_id", 0) if link.to_socket.is_multi_input else 0,
+        ranks.get(link.as_pointer(), 0),
     )
+
+
+def _multi_input_ranks(tree):
+    # Only relative order is semantic; Blender may allocate different sort IDs.
+    buckets = {}
+    ranks = {}
+    for link in tree.links:
+        if link.to_socket and link.to_socket.is_multi_input:
+            key = (link.to_node.name, _socket_index(link.to_node.inputs, link.to_socket))
+            buckets.setdefault(key, []).append(link)
+    for links in buckets.values():
+        ordered = sorted(links, key=lambda link: link.multi_input_sort_id)
+        ids = [link.multi_input_sort_id for link in ordered]
+        if len(set(ids)) != len(ids):
+            raise Unverified("ambiguous multi-input link order")
+        for rank, link in enumerate(ordered):
+            ranks[link.as_pointer()] = rank
+    return ranks
 
 
 def _tree_parts(tree):
@@ -141,13 +173,16 @@ def _tree_parts(tree):
     settings = _rna(tree, set(), _ID_METADATA | {
         "nodes", "links", "interface", "view_center", "active_input",
         "active_output", "active_node", "grease_pencil", "annotation",
+        "description", "default_group_node_width",
     })
     interface = tuple(
-        (item.item_type, item.index, _rna(item, set(), {"interface_items", "select"}))
+        (item.item_type, item.index, getattr(item, "bl_socket_idname", None),
+         _rna(item, set(), _INTERFACE_UI | {"interface_items"}))
         for item in tree.interface.items_tree
     )
     nodes = tuple(_node_signature(node) for node in sorted(tree.nodes, key=lambda n: n.name))
-    links = tuple(sorted(_link_signature(link) for link in tree.links))
+    ranks = _multi_input_ranks(tree)
+    links = tuple(sorted(_link_signature(link, ranks) for link in tree.links))
     return (("tree type", tree.bl_idname), ("tree settings", settings),
             ("interface", interface), ("nodes", nodes), ("links", links))
 
@@ -161,6 +196,30 @@ def _material_parts(material):
     })
     return (("material settings", settings),
             ("node tree", _tree_parts(material.node_tree) if material.node_tree else None))
+
+
+def _short(value):
+    result = repr(value)
+    return result if len(result) <= 100 else result[:97] + "..."
+
+
+def _first_difference(left, right, path):
+    """Locate the first actual difference without dumping whole node graphs."""
+    if left == right:
+        return None
+    if isinstance(left, tuple) and isinstance(right, tuple):
+        if len(left) != len(right):
+            return f"{path}: count {len(left)} != {len(right)}"
+        # (property_name, value) or (section_name, value)
+        if len(left) == 2 and isinstance(left[0], str) and left[0] == right[0]:
+            return _first_difference(left[1], right[1], f"{path}.{left[0]}")
+        # Node signature or RNA signature: include the name/type in the path.
+        if len(left) in {3, 5} and isinstance(left[0], str) and left[0] == right[0]:
+            path = f"{path}.{left[0]}"
+        for index, (a, b) in enumerate(zip(left, right)):
+            if a != b:
+                return _first_difference(a, b, f"{path}[{index}]")
+    return f"{path}: {_short(left)} != {_short(right)}"
 
 
 class DuplicateVerifier:
@@ -187,8 +246,9 @@ class DuplicateVerifier:
         a, error_a = self._parts(original)
         b, error_b = self._parts(duplicate)
         if error_a or error_b:
-            return False, "unverified: " + (error_a or error_b)
+            name = original.name if error_a else duplicate.name
+            return False, f"unverified {name}: {error_a or error_b}"
         for (section, left), (_, right) in zip(a, b):
             if left != right:
-                return False, section + " differ"
+                return False, _first_difference(left, right, section)
         return True, "verified RNA and graph match"
