@@ -7,6 +7,7 @@ import sys
 from datetime import datetime
 
 from ..common import utils as common_utils
+from ..common import duplicate_verifier
 
 # Palette texture creator
 class CreatePalette(bpy.types.Operator):
@@ -998,6 +999,89 @@ class DeleteDuplicatedMaterials(bpy.types.Operator):
 		return {"FINISHED"}
 
 
+# Verified cleanup is separate from the original name-only ACT operator.
+class CleanupVerifiedMaterials(bpy.types.Operator):
+	"""Replace numbered duplicate materials only if their settings and node graphs match"""
+	bl_idname = "object.act_cleanup_verified_materials"
+	bl_label = "Cleanup Materials (Verified)"
+	bl_description = ("Match numbered material names, then compare material settings, nodes, "
+	                  "socket values, links and referenced datablocks. Skip uncertain matches")
+	bl_options = {"REGISTER", "UNDO"}
+
+	@classmethod
+	def poll(cls, context):
+		return context.mode == "OBJECT" and bool(context.selected_objects)
+
+	def execute(self, context):
+		start_time = datetime.now()
+		selected = list(context.selected_objects)
+		selected_set = set(selected)
+		# DATA-linked slots are shared. Never edit a slot used by an unselected object.
+		selected_data = {obj.data for obj in selected if obj.data is not None}
+		outside_data = {obj.data for obj in bpy.data.objects
+		                if obj not in selected_set and obj.data in selected_data}
+		verifier = duplicate_verifier.DuplicateVerifier()
+		checked = replaced = skipped = deleted = retained = 0
+		cleanup = {}
+		print(f"[ACT] Verified Materials: start ({len(selected)} selected objects)", flush=True)
+
+		for obj in selected:
+			for slot in obj.material_slots:
+				old = slot.material
+				if old is None:
+					continue
+				base_name = duplicate_verifier.duplicate_base_name(old.name)
+				if base_name is None:
+					continue
+				checked += 1
+				original = bpy.data.materials.get(base_name)
+				reason = None
+				if original is None or original == old:
+					reason = "no original material"
+				elif obj.library or obj.override_library or not obj.is_editable:
+					reason = "linked or overridden object"
+				elif slot.link == "DATA" and (obj.data in outside_data or not obj.data.is_editable
+				                             or obj.data.library or obj.data.override_library):
+					reason = "shared with unselected objects or read-only mesh data"
+				elif old.asset_data is not None:
+					reason = "duplicate is a marked asset"
+				else:
+					match, detail = verifier.compare(original, old)
+					if not match:
+						reason = detail
+				if reason:
+					skipped += 1
+					print(f"[ACT] Kept {obj.name}/{old.name}: {reason}", flush=True)
+					continue
+				try:
+					slot.material = original
+				except (RuntimeError, TypeError, AttributeError) as exc:
+					skipped += 1
+					print(f"[ACT] Kept {obj.name}/{old.name}: {exc}", flush=True)
+					continue
+				replaced += 1
+				cleanup[old] = old.name
+				print(f"[ACT] Verified material replacement: {obj.name}: {old.name} -> {original.name}", flush=True)
+
+		for material, name in cleanup.items():
+			if material.users == 0 and not material.use_fake_user and material.asset_data is None:
+				try:
+					bpy.data.materials.remove(material, do_unlink=False)
+					deleted += 1
+					print(f"[ACT] Removed unused material: {name}", flush=True)
+				except RuntimeError as exc:
+					retained += 1
+					print(f"[ACT] Kept material {name}: {exc}", flush=True)
+			else:
+				retained += 1
+		elapsed = (datetime.now() - start_time).total_seconds()
+		print(f"[ACT] Verified Materials: checked={checked}, replaced_slots={replaced}, "
+		      f"deleted_materials={deleted}, retained_materials={retained}, "
+		      f"skipped={skipped}, time={elapsed:.3f}s", flush=True)
+		self.report({"INFO"}, f"Replaced {replaced} slots; removed {deleted} materials; skipped {skipped}")
+		return {"FINISHED"}
+
+
 # Select texture in UV Editor from active material (See Select_Texture_Menu)
 class TextureFromActiveMaterial(bpy.types.Operator):
 	"""Select Texture In UV Editor From Active Material"""
@@ -1027,6 +1111,7 @@ classes = (
 	RandomViewportColor,
 	DeleteUnusedMaterials,
 	DeleteDuplicatedMaterials,
+	CleanupVerifiedMaterials,
 	TextureFromActiveMaterial,
 )
 

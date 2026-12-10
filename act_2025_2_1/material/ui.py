@@ -100,7 +100,10 @@ class VIEW3D_PT_act_material_tools_panel(bpy.types.Panel):
 			row.operator(operators.DeleteUnusedMaterials.bl_idname)
 
 			row = layout.row()
-			row.operator(operators.DeleteDuplicatedMaterials.bl_idname)
+			row.operator(operators.DeleteDuplicatedMaterials.bl_idname, text="Cleanup Materials (Name)")
+
+			row = layout.row()
+			row.operator(operators.CleanupVerifiedMaterials.bl_idname)
 
 			box = layout.box()
 			row = box.row()
