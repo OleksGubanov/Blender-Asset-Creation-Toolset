@@ -37,6 +37,7 @@ class VIEW3D_PT_act_other_tools_panel(bpy.types.Panel):
 
 		if context.mode == "OBJECT" and context.active_object is None:
 			draw_file_node_group_cleanup(layout, act)
+			layout.operator("wm.act_data_users_open", icon="VIEWZOOM")
 			return
 
 		if context.mode == "OBJECT":
@@ -84,6 +85,7 @@ class VIEW3D_PT_act_other_tools_panel(bpy.types.Panel):
 			row.prop(act, "delete_empty_meshes", text="Also delete empty meshes")
 
 			draw_file_node_group_cleanup(layout, act)
+			layout.operator("wm.act_data_users_open", icon="VIEWZOOM")
 
 		if context.mode == "EDIT_ARMATURE":
 			row = layout.row()

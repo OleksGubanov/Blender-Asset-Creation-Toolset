@@ -2,6 +2,7 @@ import importlib
 
 modules_order = (
 	"operators",
+	"data_block_users",
 	"ui",
 )
 
