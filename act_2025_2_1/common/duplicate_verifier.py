@@ -14,6 +14,75 @@ def duplicate_base_name(name):
     return base if base and base != name else None
 
 
+def resolve_duplicate_originals(datablocks, used, tree_type=None):
+    """Resolve numbered families used by the selection; promote a missing original.
+
+    Scan all same-type datablocks for the smallest numeric suffix, but only
+    promote families referenced by selected objects. Renaming is file-wide;
+    replacement and deletion remain the responsibility of each operator.
+    """
+    def matches_type(item):
+        return tree_type is None or getattr(item, "bl_idname", None) == tree_type
+
+    def editable_local(item):
+        return (item.library is None and item.override_library is None
+                and getattr(item, "is_editable", True))
+
+    families = {duplicate_base_name(item.name) for item in used
+                if item is not None and matches_type(item)}
+    families.discard(None)
+    if not families:
+        return {}, 0
+
+    exact = {}
+    numbered = {}
+    occupied = set()
+    for item in datablocks:
+        name = item.name
+        if name in families and item.library is None:
+            occupied.add(name)
+        if not matches_type(item):
+            continue
+        if name in families:
+            exact.setdefault(name, []).append(item)
+            continue
+        base = duplicate_base_name(name)
+        if base in families and editable_local(item):
+            suffix = tuple(int(part) for part in name[len(base) + 1:].split("."))
+            numbered.setdefault(base, []).append((suffix, name, item))
+
+    originals = {}
+    promoted = 0
+    for base in sorted(families):
+        existing = exact.get(base, ())
+        if existing:
+            originals[base] = next((item for item in existing if item.library is None),
+                                   existing[0])
+            continue
+        if base in occupied:
+            print(f"[ACT] Cannot restore original {base}: name occupied by another datablock type", flush=True)
+            continue
+        candidates = numbered.get(base, ())
+        if not candidates:
+            print(f"[ACT] Cannot restore original {base}: no editable local candidate", flush=True)
+            continue
+        _, old_name, original = min(candidates, key=lambda entry: (entry[0], entry[1]))
+        try:
+            original.name = base
+            if original.name != base:
+                actual_name = original.name
+                original.name = old_name
+                print(f"[ACT] Cannot restore original {base}: Blender assigned {actual_name}", flush=True)
+                continue
+        except (RuntimeError, TypeError, AttributeError) as exc:
+            print(f"[ACT] Cannot restore original {base}: {exc}", flush=True)
+            continue
+        originals[base] = original
+        promoted += 1
+        print(f"[ACT] Restored original: {old_name} -> {base}", flush=True)
+    return originals, promoted
+
+
 class Unverified(Exception):
     pass
 

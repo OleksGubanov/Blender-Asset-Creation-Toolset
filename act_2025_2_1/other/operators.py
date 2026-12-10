@@ -1,6 +1,5 @@
 import bpy
 import math
-import re
 from datetime import datetime
 from collections import defaultdict
 
@@ -542,6 +541,12 @@ def _cleanup_duplicated_geometry_nodes(self, context, verified=False):
 	verifier = duplicate_verifier.DuplicateVerifier() if verified else None
 	label = "Verified Geometry Nodes" if verified else "Cleanup Duplicated Geometry Nodes"
 	print(f"[ACT] {label}: start ({len(selected)} selected objects)", flush=True)
+	originals, promoted = duplicate_verifier.resolve_duplicate_originals(
+		bpy.data.node_groups,
+		(modifier.node_group for obj in selected for modifier in obj.modifiers
+		 if modifier.type == "NODES" and modifier.node_group is not None),
+		tree_type="GeometryNodeTree",
+	)
 
 	for obj in selected:
 		for modifier in obj.modifiers:
@@ -550,10 +555,10 @@ def _cleanup_duplicated_geometry_nodes(self, context, verified=False):
 			checked += 1
 			old = modifier.node_group
 			old_name = old.name
-			base_name = re.sub(r"(?:\.[0-9]{3,})+$", "", old_name)
-			if base_name == old_name or not base_name:
+			base_name = duplicate_verifier.duplicate_base_name(old_name)
+			if base_name is None:
 				continue
-			original = bpy.data.node_groups.get(base_name)
+			original = originals.get(base_name)
 			reason = None
 			if not getattr(obj, "is_editable", True) or obj.library or obj.override_library:
 				reason = "linked or overridden object"
@@ -623,12 +628,12 @@ def _cleanup_duplicated_geometry_nodes(self, context, verified=False):
 
 	elapsed = (datetime.now() - start_time).total_seconds()
 	print(f"[ACT] {label}: checked={checked}, "
-	      f"replaced={replaced}, deleted_groups={deleted}, retained_groups={retained}, "
+	      f"replaced={replaced}, deleted_groups={deleted}, retained_groups={retained}, restored_originals={promoted}, "
 	      f"skipped={skipped}, rollback_failed={rollback_failed}, time={elapsed:.3f}s", flush=True)
 	if rollback_failed:
 		self.report({"WARNING"}, "Some settings could not be restored. Use Undo and check the console.")
 	else:
-		self.report({"INFO"}, f"Replaced {replaced} modifiers; removed {deleted} groups; skipped {skipped}")
+		self.report({"INFO"}, f"Replaced {replaced} modifiers; removed {deleted} groups; restored {promoted} originals; skipped {skipped}")
 	return {"FINISHED"}
 
 

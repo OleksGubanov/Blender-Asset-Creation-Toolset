@@ -936,37 +936,11 @@ class DeleteDuplicatedMaterials(bpy.types.Operator):
 		start_time = datetime.now()
 		selected_obj = context.selected_objects
 
-		# Collect original materials names
-		material_names = []
-
-		for obj in selected_obj:
-			if obj.type == "MESH":
-				for slot_material in obj.data.materials:
-					if slot_material:
-						material_clean_name = slot_material.name
-						if material_clean_name[:-3][-1:] == ".":
-							material_clean_name = material_clean_name[:-4]
-							name_in_list = False
-							for name in material_names:
-								if name == material_clean_name:
-									name_in_list = True
-							if not name_in_list:
-								material_names.append(material_clean_name)
-
-		# Try to get materials with these names
-		materials = []
-		for name in material_names:
-			try:
-				scene_material = bpy.data.materials[name]
-			except:
-				continue
-
-			mat_in_list = False
-			for material in materials:
-				if scene_material == material:
-					mat_in_list = True
-			if not mat_in_list:
-				materials.append(scene_material)
+		# Resolve original names, restoring the lowest numbered local material if missing.
+		materials, promoted = duplicate_verifier.resolve_duplicate_originals(
+			bpy.data.materials,
+			(slot.material for obj in selected_obj for slot in obj.material_slots),
+		)
 
 		if len(materials) == 0:
 			common_utils.show_message_box("Original Materials (or duplicates) is not found",
@@ -974,24 +948,26 @@ class DeleteDuplicatedMaterials(bpy.types.Operator):
 									"ERROR")
 			return {"CANCELLED"}
 
-		# Replace duplicated materials
+		# Replace duplicated materials by name only, as in the original ACT tool.
 		materials_for_remove = []
 		for obj in selected_obj:
 			for material_slot in obj.material_slots:
-				if material_slot.material and material_slot.name[:-3][-1:] == ".":
-					for material in materials:
-						if material.name == material_slot.name[:-4]:
-							old_material = material_slot.material
-							material_slot.material = material
-							if old_material.users == 0:
-								materials_for_remove.append(old_material)
+				old_material = material_slot.material
+				if old_material is None:
+					continue
+				base_name = duplicate_verifier.duplicate_base_name(old_material.name)
+				material = materials.get(base_name)
+				if material is not None and material != old_material:
+					material_slot.material = material
+					if old_material.users == 0:
+						materials_for_remove.append(old_material)
 
 		# Cleanup
 		for material in materials_for_remove:
 			bpy.data.materials.remove(material)
 
 		common_utils.show_message_box("Replaced " + str(len(materials_for_remove)) + \
-							   " duplicate(s) with " + str(len(materials)) + " original material(s)",
+							   " duplicate(s) with " + str(len(materials)) + " original material(s); restored " + str(promoted),
 							   "Materials Replaced")
 
 		common_utils.print_execution_time("Delete Duplicated Materials", start_time)
@@ -1024,6 +1000,10 @@ class CleanupVerifiedMaterials(bpy.types.Operator):
 		checked = replaced = skipped = deleted = retained = 0
 		cleanup = {}
 		print(f"[ACT] Verified Materials: start ({len(selected)} selected objects)", flush=True)
+		originals, promoted = duplicate_verifier.resolve_duplicate_originals(
+			bpy.data.materials,
+			(slot.material for obj in selected for slot in obj.material_slots),
+		)
 
 		for obj in selected:
 			for slot in obj.material_slots:
@@ -1034,7 +1014,7 @@ class CleanupVerifiedMaterials(bpy.types.Operator):
 				if base_name is None:
 					continue
 				checked += 1
-				original = bpy.data.materials.get(base_name)
+				original = originals.get(base_name)
 				reason = None
 				if original is None or original == old:
 					reason = "no original material"
@@ -1076,9 +1056,9 @@ class CleanupVerifiedMaterials(bpy.types.Operator):
 				retained += 1
 		elapsed = (datetime.now() - start_time).total_seconds()
 		print(f"[ACT] Verified Materials: checked={checked}, replaced_slots={replaced}, "
-		      f"deleted_materials={deleted}, retained_materials={retained}, "
+		      f"deleted_materials={deleted}, retained_materials={retained}, restored_originals={promoted}, "
 		      f"skipped={skipped}, time={elapsed:.3f}s", flush=True)
-		self.report({"INFO"}, f"Replaced {replaced} slots; removed {deleted} materials; skipped {skipped}")
+		self.report({"INFO"}, f"Replaced {replaced} slots; removed {deleted} materials; restored {promoted} originals; skipped {skipped}")
 		return {"FINISHED"}
 
 
