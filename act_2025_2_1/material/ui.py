@@ -69,8 +69,10 @@ def draw_file_material_cleanup(layout, act):
 	box = layout.box()
 	row = box.row()
 	op = row.operator(operators.CleanupFileMaterials.bl_idname)
+	op.only_selected = act.cleanup_materials_only_selected
 	op.verify = act.cleanup_materials_verify
 	op.keep_protected = act.cleanup_materials_keep_protected
+	box.row().prop(act, "cleanup_materials_only_selected")
 	box.row().prop(act, "cleanup_materials_verify")
 	box.row().prop(act, "cleanup_materials_keep_protected")
 

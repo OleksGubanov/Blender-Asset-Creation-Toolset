@@ -114,19 +114,108 @@ def _modifier_index():
     return index
 
 
-def _prepare_originals(datablocks, kind):
+def _selection_scope(selected, keep_protected):
+    """Return reachable IDs and IDs exclusively owned by the selected objects.
+
+    Use the user graph for both materials and nested groups. Shared owners
+    are never edited in place; no mesh or node group is duplicated to isolate
+    the selection. Embedded shader trees belong to their material.
+    """
+    selected = set(selected)
+    data_ids = {obj.data for obj in selected if obj.data is not None}
+    tracked = set(bpy.data.materials) | set(bpy.data.node_groups) | data_ids
+    if not tracked:
+        return selected, selected
+    raw = bpy.data.user_map(subset=tuple(tracked))
+    embedded = {mat.node_tree: mat for mat in bpy.data.materials if mat.node_tree is not None}
+    users = {item: {embedded.get(owner, owner) for owner in raw.get(item, ())}
+             for item in tracked}
+    # Explicitly account for shared object data, including other scenes.
+    for obj in bpy.data.objects:
+        if obj.data in data_ids:
+            users[obj.data].add(obj)
+
+    reachable = set(selected)
+    exclusive = {obj for obj in selected if _local_editable(obj)}
+    # A material or node group can be reachable through a shared parent;
+    # reachability alone is not permission to remap all its users.
+    for obj in selected:
+        reachable.update(slot.material for slot in obj.material_slots if slot.material is not None)
+        reachable.update(mod.node_group for mod in obj.modifiers
+                         if mod.type == "NODES" and mod.node_group is not None)
+        if obj.data is not None:
+            reachable.add(obj.data)
+    while True:
+        before = (len(reachable), len(exclusive))
+        for item, owners in users.items():
+            if owners & reachable:
+                reachable.add(item)
+            if (owners and owners <= exclusive and _local_editable(item)
+                    and not (keep_protected and _protected(item))):
+                exclusive.add(item)
+        if before == (len(reachable), len(exclusive)):
+            return reachable, exclusive
+
+
+def _remap_selected_direct(old, original, kind, selected, exclusive,
+                           modifier_snapshot, modifier_restore):
+    """Handle selected direct references when the duplicate also has outside users."""
+    changed = 0
+    for obj in selected:
+        if not _local_editable(obj):
+            continue
+        if kind == "materials":
+            for slot in obj.material_slots:
+                if slot.material != old:
+                    continue
+                if slot.link == "DATA" and obj.data not in exclusive:
+                    continue  # Shared mesh: changing this slot would affect other objects.
+                slot.material = original
+                changed += 1
+        else:
+            for modifier in obj.modifiers:
+                if modifier.type != "NODES" or modifier.node_group != old:
+                    continue
+                if len(getattr(modifier, "bakes", ())):
+                    continue
+                if modifier_snapshot is None or modifier_restore is None:
+                    continue
+                try:
+                    state = modifier_snapshot(modifier)
+                except Exception as exc:
+                    print(f"[ACT] Skipped {obj.name}/{modifier.name}: {exc}", flush=True)
+                    continue
+                try:
+                    modifier.node_group = original
+                    modifier_restore(modifier, state)
+                    if modifier.node_group != original:
+                        raise RuntimeError("modifier was not remapped")
+                except Exception as exc:
+                    try:
+                        modifier.node_group = old
+                        modifier_restore(modifier, state)
+                    except Exception as rollback_exc:
+                        raise RuntimeError(f"{obj.name}/{modifier.name}: rollback failed: {rollback_exc}") from exc
+                    print(f"[ACT] Skipped {obj.name}/{modifier.name}: {exc}", flush=True)
+                    continue
+                changed += 1
+    return changed
+
+
+def _prepare_originals(datablocks, kind, reachable=None, can_rename=None):
     """Use the existing lowest-suffix restoration logic separately by tree type."""
-    local = [item for item in datablocks if _local_editable(item)]
+    local = [item for item in datablocks if _local_editable(item)
+             and (reachable is None or item in reachable)]
     originals = {}
     restored = 0
     if kind == "materials":
-        found, restored = duplicate_verifier.resolve_duplicate_originals(datablocks, local)
+        found, restored = duplicate_verifier.resolve_duplicate_originals(datablocks, local, can_rename=can_rename)
         originals.update({(None, name): item for name, item in found.items()})
     else:
         types = sorted({item.bl_idname for item in local})
         for tree_type in types:
             found, count = duplicate_verifier.resolve_duplicate_originals(
-                datablocks, local, tree_type=tree_type)
+                datablocks, local, tree_type=tree_type, can_rename=can_rename)
             originals.update({(tree_type, name): item for name, item in found.items()})
             restored += count
     return originals, restored
@@ -150,17 +239,26 @@ def _safe_remove(datablocks, old, keep_protected):
 
 
 def run_cleanup(operator, context, kind, verify=True, keep_protected=True,
-                modifier_snapshot=None, modifier_restore=None):
-    """Clean the whole blend file; no selection or active-object dependency."""
+                modifier_snapshot=None, modifier_restore=None, only_selected=False):
+    """Clean the blend file or only dependencies of selected objects."""
     started = datetime.now()
     groups = kind == "node_groups"
     datablocks = bpy.data.node_groups if groups else bpy.data.materials
     label = "Node Groups" if groups else "Materials"
-    print(f"[ACT] Cleanup {label}: entire blend file, verify={verify}, "
+    selected = list(context.selected_objects) if only_selected else []
+    if only_selected and not selected:
+        operator.report({"WARNING"}, "Only Selected: select at least one object")
+        return {"CANCELLED"}
+    scope_label = f"{len(selected)} selected objects" if only_selected else "entire blend file"
+    print(f"[ACT] Cleanup {label}: {scope_label}, verify={verify}, "
           f"keep_protected={keep_protected}", flush=True)
-    originals, restored = _prepare_originals(datablocks, kind)
+    reachable, exclusive = _selection_scope(selected, keep_protected) if only_selected else (None, None)
+    can_rename = (lambda item: item in exclusive) if only_selected else None
+    originals, restored = _prepare_originals(datablocks, kind, reachable, can_rename)
     pending = [item for item in datablocks
-               if duplicate_verifier.duplicate_base_name(item.name) is not None]
+               if duplicate_verifier.duplicate_base_name(item.name) is not None
+               and (not only_selected or item in reachable)
+               and originals.get(_key(item, kind)) != item]
     checked = len(pending)
     deleted = remapped = retained = 0
     reasons = {}
@@ -171,6 +269,8 @@ def run_cleanup(operator, context, kind, verify=True, keep_protected=True,
     while pending:
         next_pending = []
         progress = False
+        if only_selected:
+            reachable, exclusive = _selection_scope(selected, keep_protected)
         owners_map = bpy.data.user_map(subset=tuple(pending))
         modifiers = _modifier_index() if groups else {}
         verifier = duplicate_verifier.DuplicateVerifier() if verify else None
@@ -180,6 +280,10 @@ def run_cleanup(operator, context, kind, verify=True, keep_protected=True,
             old_name = old.name
             original = originals.get(_key(old, kind))
             reason = None
+            partial = only_selected and old not in exclusive
+            if only_selected and old not in reachable:
+                reasons.pop(old, None)
+                continue
             if not _local_editable(old):
                 reason = "linked, overridden or read-only duplicate"
             elif original is None or original == old:
@@ -190,7 +294,7 @@ def run_cleanup(operator, context, kind, verify=True, keep_protected=True,
                 reason = "protected asset or fake user"
             else:
                 owners = owners_map.get(old, set())
-                if any(not _local_editable(owner) for owner in owners):
+                if not partial and any(not _local_editable(owner) for owner in owners):
                     reason = "has linked, overridden or read-only users"
                 elif groups:
                     try:
@@ -204,6 +308,31 @@ def run_cleanup(operator, context, kind, verify=True, keep_protected=True,
                     match, detail = verifier.compare(original, old)
                     if not match:
                         reason = detail
+
+            if reason is None and partial:
+                try:
+                    changed = _remap_selected_direct(
+                        old, original, kind, selected, exclusive,
+                        modifier_snapshot, modifier_restore)
+                except Exception as exc:
+                    fatal = f"{old_name}: {exc}"
+                    reasons[old] = f"selected remap failed: {exc}"
+                    print(f"[ACT] ERROR: {fatal}. Use Undo to revert this cleanup.", flush=True)
+                    break
+                if changed:
+                    remapped += 1
+                    progress = True
+                    reasons.pop(old, None)
+                    print(f"[ACT] {label}: {old_name} -> {original.name} ({changed} selected references)", flush=True)
+                    if old.users > int(bool(old.use_fake_user)):
+                        retained += 1
+                        print(f"[ACT] Retained {old_name}: shared or unselected users", flush=True)
+                    else:
+                        removal.append((old, old_name))
+                    if verify:
+                        verifier = duplicate_verifier.DuplicateVerifier()
+                    continue
+                reason = "shared owner or non-selected users; no safe selected direct reference"
 
             node_states = []
             mod_states = []

@@ -638,12 +638,13 @@ def _cleanup_duplicated_geometry_nodes(self, context, verified=False):
 
 
 class CleanupFileNodeGroups(bpy.types.Operator):
-	"""Clean numbered duplicate node groups of every type in the entire blend file"""
+	"""Clean numbered duplicate node groups of every type in the blend file or selected objects"""
 	bl_idname = "object.act_cleanup_file_node_groups"
 	bl_label = "Cleanup Duplicated Node Groups"
-	bl_description = "Cleanup numbered Geometry, Shader, Compositor and other same-type node groups across the blend file"
+	bl_description = "Cleanup numbered Geometry, Shader, Compositor and other same-type node groups across the file or only selected objects"
 	bl_options = {"REGISTER", "UNDO"}
 
+	only_selected: bpy.props.BoolProperty(name="Only Selected", default=False)
 	verify: bpy.props.BoolProperty(name="Verify Contents", default=True)
 	keep_protected: bpy.props.BoolProperty(name="Keep Assets / Fake Users", default=True)
 
@@ -658,6 +659,7 @@ class CleanupFileNodeGroups(bpy.types.Operator):
 		return duplicate_cleanup.run_cleanup(
 			self, context, "node_groups", self.verify, self.keep_protected,
 			modifier_snapshot=_gn_snapshot, modifier_restore=_gn_restore,
+			only_selected=self.only_selected,
 		)
 
 

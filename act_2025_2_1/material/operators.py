@@ -1065,12 +1065,13 @@ class CleanupVerifiedMaterials(bpy.types.Operator):
 # File-wide cleanup has its own operator ID; legacy selection operators remain
 # available to existing scripts.
 class CleanupFileMaterials(bpy.types.Operator):
-	"""Clean numbered duplicate materials in the entire blend file"""
+	"""Clean numbered duplicate materials in the blend file or selected objects"""
 	bl_idname = "object.act_cleanup_file_materials"
 	bl_label = "Cleanup Duplicated Materials"
-	bl_description = "Cleanup numbered materials across the entire blend file, without selecting objects"
+	bl_description = "Cleanup numbered materials across the file or only selected objects"
 	bl_options = {"REGISTER", "UNDO"}
 
+	only_selected: bpy.props.BoolProperty(name="Only Selected", default=False)
 	verify: bpy.props.BoolProperty(name="Verify Contents", default=True)
 	keep_protected: bpy.props.BoolProperty(name="Keep Assets / Fake Users", default=True)
 
@@ -1083,7 +1084,8 @@ class CleanupFileMaterials(bpy.types.Operator):
 
 	def execute(self, context):
 		return duplicate_cleanup.run_cleanup(self, context, "materials",
-		                                      self.verify, self.keep_protected)
+		                                      self.verify, self.keep_protected,
+		                                      only_selected=self.only_selected)
 
 
 # Select texture in UV Editor from active material (See Select_Texture_Menu)

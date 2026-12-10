@@ -10,8 +10,10 @@ def draw_file_node_group_cleanup(layout, act):
 	box = layout.box()
 	row = box.row()
 	op = row.operator(operators.CleanupFileNodeGroups.bl_idname)
+	op.only_selected = act.cleanup_node_groups_only_selected
 	op.verify = act.cleanup_node_groups_verify
 	op.keep_protected = act.cleanup_node_groups_keep_protected
+	box.row().prop(act, "cleanup_node_groups_only_selected")
 	box.row().prop(act, "cleanup_node_groups_verify")
 	box.row().prop(act, "cleanup_node_groups_keep_protected")
 

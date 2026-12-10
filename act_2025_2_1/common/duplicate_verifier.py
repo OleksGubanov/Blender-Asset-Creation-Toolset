@@ -14,7 +14,7 @@ def duplicate_base_name(name):
     return base if base and base != name else None
 
 
-def resolve_duplicate_originals(datablocks, used, tree_type=None):
+def resolve_duplicate_originals(datablocks, used, tree_type=None, can_rename=None):
     """Resolve numbered families used by the selection; promote a missing original.
 
     Scan all same-type datablocks for the smallest numeric suffix, but only
@@ -67,6 +67,12 @@ def resolve_duplicate_originals(datablocks, used, tree_type=None):
             print(f"[ACT] Cannot restore original {base}: no editable local candidate", flush=True)
             continue
         _, old_name, original = min(candidates, key=lambda entry: (entry[0], entry[1]))
+        if can_rename is not None and not can_rename(original):
+            # The lowest numbered original can be used without renaming a
+            # datablock that is outside the selected-object scope.
+            originals[base] = original
+            print(f"[ACT] Using {old_name} as original without renaming (outside selection)", flush=True)
+            continue
         try:
             original.name = base
             if original.name != base:
