@@ -26,6 +26,24 @@ group = bpy.data.node_groups.new("ACT_UsersShader", "ShaderNodeTree")
 node = group.nodes.new("ShaderNodeTexImage")
 node.image = image
 mat.node_tree.nodes.new("ShaderNodeGroup").node_tree = group
+# Exercise both RNA pointer traversal call sites, including a real GN modifier.
+# Separate target prevents object-to-object traversal from affecting mesh counts.
+target = bpy.data.objects.new("ACT_ReferenceTarget", None)
+bpy.context.scene.collection.objects.link(target)
+mirror = a.modifiers.new("ACT_TestMirror", "MIRROR")
+mirror.mirror_object = target
+constraint = b.constraints.new("COPY_LOCATION")
+constraint.name = "ACT_TestConstraint"
+constraint.target = target
+gn = bpy.data.node_groups.new("ACT_UsersGeometry", "GeometryNodeTree")
+gn.interface.new_socket(name="Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+gn.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+source = gn.nodes.new("NodeGroupInput")
+output = gn.nodes.new("NodeGroupOutput")
+gn.links.new(source.outputs["Geometry"], output.inputs["Geometry"])
+modifier = a.modifiers.new("ACT_TestGeometry", "NODES")
+modifier.node_group = gn
+
 bpy.context.view_layer.update()
 bpy.ops.object.select_all(action="DESELECT")
 a.select_set(True)
@@ -38,6 +56,12 @@ def names(root):
 
 
 assert names(mesh) == {a.name, b.name}
+assert a.name in names(gn)
+assert {a.name, b.name} <= names(target)
+_, labels = inspector.build_graph([target, gn])
+assert "Modifier: ACT_TestMirror / mirror_object" in labels[(target, a)]
+assert "Constraint: ACT_TestConstraint / target" in labels[(target, b)]
+assert "Modifier: ACT_TestGeometry / node_group" in labels[(gn, a)]
 assert {a.name, b.name} <= names(image)
 assert other.name not in names(image)
 assert {a.name, b.name} <= names(group)

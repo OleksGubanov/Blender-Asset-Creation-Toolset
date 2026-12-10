@@ -190,11 +190,11 @@ def build_graph(roots=()):
                 elif item.data is not None:
                     add(slot.material, item.data, f"Material Slot {index} (DATA)")
             for mod in item.modifiers:
-                _pointer_edges(mod, item, f"Modifier: {mod.name}")
+                _pointer_edges(mod, item, f"Modifier: {mod.name}", add)
                 if mod.type == "NODES":
                     _modifier_inputs(mod, item, add)
             for constraint in item.constraints:
-                _pointer_edges(constraint, item, f"Constraint: {constraint.name}")
+                _pointer_edges(constraint, item, f"Constraint: {constraint.name}", add)
 
         # Stored data slots, including orphan meshes and slots overridden by
         # object materials. This intentionally does not read polygon arrays.
