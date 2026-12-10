@@ -876,7 +876,8 @@ class DeleteUnusedMaterials(bpy.types.Operator):
 			context.view_layer.objects.active = x
 
 			if x.type in ["MESH", "CURVE", "SURFACE", "META", "FONT"]:
-				bpy.ops.object.material_slot_remove_unused()
+				if bpy.ops.object.material_slot_remove_unused.poll():
+					bpy.ops.object.material_slot_remove_unused()
 
 		# Select again objects
 		for j in selected_obj:
