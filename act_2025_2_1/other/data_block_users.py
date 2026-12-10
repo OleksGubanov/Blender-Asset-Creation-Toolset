@@ -1,4 +1,4 @@
-"""Persistent, non-modal ACT Users inspector.
+"""Persistent, non-modal Data-block Finder panel in ACT.
 
 Outliner commands only build a snapshot and show a normal View3D sidebar.
 No modal operator, draw handler, depsgraph handler, or periodic scanning.
@@ -9,7 +9,7 @@ from bpy.props import BoolProperty, EnumProperty, IntProperty, StringProperty, P
 
 from ..common import data_block_inspector as inspector
 
-CATEGORY = "ACT Users"
+CATEGORY = "ACT"
 PAGE_SIZE = 12
 PICKER_TYPES = (
     ("materials", "Materials", ""), ("node_groups", "Node Groups", ""),
@@ -314,7 +314,7 @@ def _report_text(report):
 class OUTLINER_OT_act_find_users(bpy.types.Operator):
     bl_idname = "outliner.act_find_users"
     bl_label = "Find Users"
-    bl_description = "Find direct and indirect users of selected Outliner data-blocks; keep results in ACT Users"
+    bl_description = "Find direct and indirect users of selected Outliner data-blocks; keep results in ACT > Data-block Finder"
 
     @classmethod
     def poll(cls, context):
@@ -324,7 +324,7 @@ class OUTLINER_OT_act_find_users(bpy.types.Operator):
         try:
             report = _set_result(context, _outliner_ids(context))
             opened = show_panel(context)
-            suffix = "" if opened else "; open ACT Users in a 3D Viewport"
+            suffix = "; ACT > Data-block Finder" if opened else "; open ACT > Data-block Finder in a 3D Viewport"
             self.report({"INFO"}, f"Found {report['object_count']} objects, "
                         f"{len(report['rows'])} user IDs{suffix}")
             return {"FINISHED"}
@@ -336,11 +336,11 @@ class OUTLINER_OT_act_find_users(bpy.types.Operator):
 class WM_OT_act_data_users_open(bpy.types.Operator):
     bl_idname = "wm.act_data_users_open"
     bl_label = "Find Data-block Users"
-    bl_description = "Open the non-blocking ACT Users sidebar"
+    bl_description = "Open the ACT sidebar with the Data-block Finder section"
 
     def execute(self, context):
         if not show_panel(context):
-            self.report({"WARNING"}, "Open a 3D Viewport and select its ACT Users sidebar tab")
+            self.report({"WARNING"}, "Open a 3D Viewport and select ACT > Data-block Finder")
             return {"CANCELLED"}
         return {"FINISHED"}
 
@@ -460,10 +460,11 @@ def _draw_paths(layout, row):
 
 
 class VIEW3D_PT_act_data_users(bpy.types.Panel):
-    bl_label = "Data-block Users"
+    bl_label = "Data-block Finder"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = CATEGORY
+    bl_order = 100
 
     def draw(self, context):
         layout = self.layout

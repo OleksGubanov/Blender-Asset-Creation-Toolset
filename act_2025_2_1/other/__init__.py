@@ -2,8 +2,8 @@ import importlib
 
 modules_order = (
 	"operators",
-	"data_block_users",
 	"ui",
+	"data_block_users",
 )
 
 modules = [importlib.import_module(f".{name}", __package__) for name in modules_order]

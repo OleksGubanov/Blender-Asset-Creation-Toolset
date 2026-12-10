@@ -20,7 +20,7 @@ or visibility. This is a diagnostic tool, not another cleanup or export tool.
   RNA types; test actual 5.3.1 Outliner menus. Read context.selected_ids there,
   not viewport selected_objects. Support multi-ID selection, initially a union
   of results with each root labelled. F3 fallback in Outliner.
-- Other Tools: Find Data-block Users opens a searchable type + datablock picker
+- ACT > Data-block Finder: a persistent, searchable type + datablock picker
   and results. Useful for resources not easily found in the Outliner.
 - Default scope: whole blend file. Filters: current scene, only selected
   objects; scope filters must not truncate the dependency traversal.
@@ -140,12 +140,14 @@ paths; no automatic depsgraph evaluation or highpoly geometry scan.
 
 ## Implemented first build
 
-The results use a persistent, ordinary View3D sidebar tab **ACT Users**, not a
-modal popup. The Outliner command executes once, opens the sidebar and leaves
-the search root pinned until the next explicit search, Refresh or Clear.
-If automatic tab activation is unavailable, open the Viewport sidebar with N
-and click ACT Users. The Other Tools button opens the same panel. This avoids
-blocking the Outliner or Viewport; the scan itself is synchronous.
+The results use a persistent **Data-block Finder** section at the bottom of the
+existing **ACT** View3D sidebar, not a separate tab or modal popup. The Outliner
+command executes once, opens the ACT sidebar and leaves the search root pinned
+until the next explicit search, Refresh or Clear. If automatic tab activation
+is unavailable, open the Viewport sidebar with N, click ACT and scroll to the
+Data-block Finder section. There is no redundant button in Other Tools. Blender
+may retain the previous sidebar scroll position or collapsed panel state. This
+avoids blocking the Outliner or Viewport; the scan itself is synchronous.
 
 The panel supports an ID picker, up to 32 roots from the Outliner, direct/all/
 object/location views, name/type/location filtering, object scope, pagination,
@@ -166,3 +168,11 @@ and floating tool windows are intentionally deferred. Four pure graph tests
 are included and passed on a local Python copy; Blender background smoke tests
 are provided but not executed in this environment. Verify the actual menu,
 RNA traversal, linked resources and selection in Blender 5.3.1 before merging.
+
+## First UI feedback
+
+The user approved the existing panel layout in Blender 5.3.1 and requested
+moving it into the main ACT tab, removing the Other Tools shortcut, and fixing
+the missing `add` callback in both modifier and constraint pointer traversal.
+The fix includes a static AST regression test and an extended Blender smoke
+test. The revised Blender UI and runtime traversal still need user testing.
