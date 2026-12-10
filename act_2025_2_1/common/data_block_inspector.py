@@ -51,7 +51,7 @@ def id_key(item):
     if uid:
         return json.dumps([id_type(item), str(uid)], ensure_ascii=True)
     lib = _get(item, "library")
-    return json.dumps([id_type(item), item.name, _get(lib, "filepath", "")], ensure_ascii=True)
+    return json.dumps([id_type(item), item.name, _get(lib, "filepath", ""), str(item.as_pointer())], ensure_ascii=True)
 
 
 def _sort_key(item):
@@ -269,10 +269,18 @@ def describe(item):
 
 def _object_location(objects, context):
     scenes = defaultdict(list)
+    collections = defaultdict(set)
     for scene in bpy.data.scenes:
         for obj in scene.objects:
             if obj in objects:
                 scenes[obj].append((id_key(scene), scene.name))
+        for obj in scene.collection.objects:
+            if obj in objects:
+                collections[obj].add(scene.collection.name)
+    for collection in bpy.data.collections:
+        for obj in collection.objects:
+            if obj in objects:
+                collections[obj].add(collection.name)
     layer = context.view_layer
     layer_objects = set(layer.objects) if layer else set()
     result = {}
@@ -288,7 +296,7 @@ def _object_location(objects, context):
         result[obj] = {
             "status": status,
             "scenes": sorted(scenes.get(obj, ()), key=lambda pair: pair[1].casefold()),
-            "collections": sorted({col.name for col in obj.users_collection}, key=str.casefold),
+            "collections": sorted(collections.get(obj, ()), key=str.casefold),
         }
     return result
 
@@ -318,9 +326,10 @@ def inspect_users(roots, context):
     users = union_users(paths) | direct
     objects = {item for item in users if isinstance(item, bpy.types.Object)}
     locations = _object_location(objects, context)
+    metadata = {item: describe(item) for item in users | set(roots)}
     rows = []
     for item in sorted(users, key=_sort_key):
-        row = describe(item)
+        row = dict(metadata[item])
         row["direct"] = item in direct
         row["object"] = item in objects
         row["location"] = isinstance(item, (bpy.types.Collection, bpy.types.Scene))
@@ -343,7 +352,7 @@ def inspect_users(roots, context):
             visible = path[:MAX_PATH_NODES] if clipped else path
             steps = []
             for i, node in enumerate(visible):
-                info = describe(node)
+                info = metadata[node]
                 steps.append((info["key"], info["name"], info["kind"],
                               _edge_text(visible[i - 1], node, labels, root) if i else "Root"))
             if clipped:
@@ -352,7 +361,7 @@ def inspect_users(roots, context):
             row["paths"].append(steps)
         rows.append(row)
     return {
-        "roots": [describe(root) for root in roots], "rows": rows,
+        "roots": [metadata[root] for root in roots], "rows": rows,
         "direct_count": len(direct), "object_count": len(objects),
         "elapsed": perf_counter() - started,
     }

@@ -1,6 +1,6 @@
 # Find Data-block Users — implementation plan
 
-Status: design only; no runtime code changed.
+Status: first experimental Find Users implementation; Blender UI verification pending.
 Base: test/oleks-all-features @ 03c3eacddcd324d8af2fc69dd08ef972a5ee6784.
 Branch: feature/data-block-users.
 Target: Blender 5.3.1; keep the add-on's existing 4.2+ compatibility where practical.
@@ -137,3 +137,32 @@ paths; no automatic depsgraph evaluation or highpoly geometry scan.
 - https://projects.blender.org/blender/blender/pulls/162172 (OUTLINER_MT_id_data menu)
 - https://docs.blender.org/manual/en/5.3/editors/outliner/selecting.html (selection)
 - https://docs.blender.org/api/current/bpy.types.Object.html (view-layer selection/visibility)
+
+## Implemented first build
+
+The results use a persistent, ordinary View3D sidebar tab **ACT Users**, not a
+modal popup. The Outliner command executes once, opens the sidebar and leaves
+the search root pinned until the next explicit search, Refresh or Clear.
+If automatic tab activation is unavailable, open the Viewport sidebar with N
+and click ACT Users. The Other Tools button opens the same panel. This avoids
+blocking the Outliner or Viewport; the scan itself is synchronous.
+
+The panel supports an ID picker, up to 32 roots from the Outliner, direct/all/
+object/location views, name/type/location filtering, object scope, pagination,
+representative paths, inspect/back, refresh, copy report, select objects and
+frame selection. A full file-wide stored ID graph is built on demand, with
+semantic labels for object data, material slots, modifier and node pointers,
+nested node trees, collection membership and common animation references.
+Results show one shortest path per root, at most six root paths per row, with
+a path display cap. Counts do not depend on UI pagination. Stored references
+are not proof of evaluated output usage. Hidden or excluded objects are listed
+but not automatically revealed. The panel snapshot is discarded on file
+load/undo/redo and is refreshed explicitly after other changes.
+
+No continuous scans, modal operators or custom draw handlers. A single bounded
+timer may retry activating the sidebar category after opening it. Forward
+Find Dependencies, destructive resource management, exhaustive alternate paths
+and floating tool windows are intentionally deferred. Four pure graph tests
+are included and passed on a local Python copy; Blender background smoke tests
+are provided but not executed in this environment. Verify the actual menu,
+RNA traversal, linked resources and selection in Blender 5.3.1 before merging.

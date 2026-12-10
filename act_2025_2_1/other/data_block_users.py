@@ -61,9 +61,11 @@ def _viewport(context):
 
 def _activate_category(area):
     region = next((region for region in area.regions if region.type == "UI"), None)
-    if region is None or not hasattr(region, "active_panel_category"):
+    if region is None:
         return False
     try:
+        if not hasattr(region, "active_panel_category"):
+            return False
         region.active_panel_category = CATEGORY
         return region.active_panel_category == CATEGORY
     except (TypeError, ValueError, RuntimeError, AttributeError):
@@ -137,7 +139,7 @@ def _root_keys(report):
     return tuple(root["key"] for root in report["roots"])
 
 
-def _set_result(context, roots, remember=True):
+def _set_result(context, roots, remember=True, preserve_filters=False):
     global _result
     report = inspector.inspect_users(roots, context)
     if remember and _result is not None and _root_keys(_result) != _root_keys(report):
@@ -145,10 +147,13 @@ def _set_result(context, roots, remember=True):
         del _history[:-20]
     _result = report
     settings = _settings(context)
-    settings.view = "OBJECTS" if report["object_count"] else "ALL"
-    settings.page = 0
-    settings.query = ""
-    settings.detail_key = ""
+    if not preserve_filters:
+        settings.view = "OBJECTS" if report["object_count"] else "ALL"
+        settings.page = 0
+        settings.query = ""
+        settings.detail_key = ""
+    elif not any(row["key"] == settings.detail_key for row in report["rows"]):
+        settings.detail_key = ""
     _redraw(context)
     print(f"[ACT] Find Users: {len(report['roots'])} roots; "
           f"direct={report['direct_count']}, objects={report['object_count']}, "
@@ -156,18 +161,18 @@ def _set_result(context, roots, remember=True):
     return report
 
 
-def _scan_keys(context, keys, remember=False):
+def _scan_keys(context, keys, remember=False, preserve_filters=False):
     resolved = inspector.resolve_keys(keys)
-    roots = [resolved[key] for key in keys if key in resolved]
-    if not roots:
-        raise ValueError("Data-block no longer exists. Choose it again.")
-    return _set_result(context, roots, remember=remember)
+    if not keys or len(resolved) != len(set(keys)):
+        raise ValueError("One or more data-blocks no longer exist. Choose them again.")
+    return _set_result(context, [resolved[key] for key in keys], remember=remember,
+                       preserve_filters=preserve_filters)
 
 
 def _outliner_ids(context):
     if context.area is None or context.area.type != "OUTLINER":
         return []
-    return [item for item in getattr(context, "selected_ids", ())
+    return [item for item in (getattr(context, "selected_ids", None) or ())
             if isinstance(item, bpy.types.ID)]
 
 
@@ -241,10 +246,7 @@ def _select_objects(context, keys):
             available.append(obj)
     if not available:
         return 0, len(keys)
-    wanted = set(available)
-    for obj in tuple(getattr(context, "selected_objects", ()) or ()):
-        if obj in in_layer and obj not in wanted:
-            obj.select_set(False, view_layer=layer)
+    previous_selection = tuple(getattr(context, "selected_objects", ()) or ())
     chosen = []
     for obj in available:
         try:
@@ -254,6 +256,13 @@ def _select_objects(context, keys):
         except RuntimeError:
             continue
     if chosen:
+        wanted = set(chosen)
+        for obj in previous_selection:
+            if obj in in_layer and obj not in wanted:
+                try:
+                    obj.select_set(False, view_layer=layer)
+                except RuntimeError:
+                    pass
         layer.objects.active = chosen[0]
     _redraw(context)
     return len(chosen), len(keys) - len(chosen)
@@ -377,7 +386,7 @@ class WM_OT_act_data_users_action(bpy.types.Operator):
                 settings.page = 0
             elif self.action == "REFRESH":
                 if _result is not None:
-                    _scan_keys(context, _root_keys(_result))
+                    _scan_keys(context, _root_keys(_result), preserve_filters=True)
             elif self.action == "BACK":
                 if _history:
                     _scan_keys(context, _history[-1])
