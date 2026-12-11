@@ -1,11 +1,13 @@
 # ACT private FBX writer
 
+Modified in the OleksGubanov ACT fork, 2026-12-11. This is a private, unofficial adaptation, not a separate Blender Foundation release or endorsement. Original attribution is preserved.
+
 Source: Blender Foundation, Blender 5.3 release branch.
 Pinned upstream commit: 6dba84d904e6d8ed72ba6c96396bd0417bf821b5
 Source directory: https://github.com/blender/blender/tree/6dba84d904e6d8ed72ba6c96396bd0417bf821b5/scripts/addons_core/io_scene_fbx/
 
 The five writer modules retain their original copyright and SPDX GPL-2.0-or-later notices.
-ACT is distributed under GPL-3.0-or-later; see the repository LICENSE and bundled COPYING.txt.
+The combined fork is distributed under GPL-3.0-or-later; see the repository and package LICENSE and bundled COPYING.txt (GPLv3). The original upstream GPLv2 text is also included as COPYING.GPL-2.0.txt. The upstream SPDX notices and their original or-later permissions remain intact.
 
 Local modifications:
 - fbx_utils.py: replace recursive parent-basis compensation in ObjectWrapper.fbx_object_matrix with direct global_matrix multiplication.
