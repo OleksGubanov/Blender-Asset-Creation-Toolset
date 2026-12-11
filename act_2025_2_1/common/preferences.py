@@ -211,6 +211,12 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 		default=False,
 		update=update_save_config)
 
+	fbx_trace_transforms: BoolProperty(
+		name="Log FBX Transforms",
+		description="Print actual local translation, rotation and scale before and after cleanup for each exported Mesh and Empty in the system console",
+		default=False,
+		update=update_save_config)
+
 	show_export_axis_tooltip: BoolProperty(
 		name="",
 		description="Show/Hide Export Axes Conversion Tooltip for UE/Unity",
@@ -368,6 +374,9 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 		if self.fbx_backend == "ACT":
 			row = box.row(align=True)
 			row.prop(self, "fbx_clean_transforms")
+			if self.fbx_clean_transforms:
+				row = box.row(align=True)
+				row.prop(self, "fbx_trace_transforms")
 		row = box.row(align=True)
 		row.label(text="Show Export Axes for UE/Unity Tooltip")
 		row.prop(self, "show_export_axis_tooltip")
