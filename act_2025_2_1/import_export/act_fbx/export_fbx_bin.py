@@ -29,6 +29,7 @@ from mathutils import Vector, Matrix
 
 from . import encode_bin, data_types, fbx_utils
 from .clean_transforms import clean_local_trs
+from .hierarchy_precision import static_fbx_matrix
 from .fbx_utils import (
     # Constants.
     FBX_VERSION, FBX_HEADER_VERSION, FBX_SCENEINFO_VERSION, FBX_TEMPLATES_VERSION,
@@ -1990,13 +1991,26 @@ def fbx_data_object_elements(root, ob_obj, scene_data):
     elem_data_single_int32(model, b"Version", FBX_MODELS_VERSION)
 
     # Object transform info.
-    loc, rot, scale, matrix, matrix_rot = ob_obj.fbx_object_tx(scene_data)
+    settings = scene_data.settings
+    clean = (settings.clean_transforms and not settings.bake_anim
+             and not ob_obj.is_bone and ob_obj.type in {'MESH', 'EMPTY'})
+    precise, source = static_fbx_matrix(ob_obj, scene_data) if clean else (None, "native")
+    if precise is None:
+        loc, rot, scale, matrix, matrix_rot = ob_obj.fbx_object_tx(scene_data)
+    else:
+        # mathutils decomposition is still float32. Preserve the translation
+        # directly from the double-precision local matrix, without recasting.
+        _, quat, scale = Matrix(precise.tolist()).decompose()
+        loc = tuple(float(v) for v in precise[:3, 3])
+        rot = quat.to_euler('XYZ')
     rot = tuple(convert_rad_to_deg_iter(rot))
-    if (scene_data.settings.clean_transforms and not scene_data.settings.bake_anim
-            and not ob_obj.is_bone and ob_obj.type in {'MESH', 'EMPTY'}):
-        # Work with Python doubles, not mathutils float32 vectors. Geometry and
-        # mesh sharing are untouched; only the serialized local TRS is cleaned.
-        loc, rot, scale = clean_local_trs(loc, rot, scale, scene_data.settings.unit_scale)
+    if clean:
+        raw = (tuple(loc), rot, tuple(scale))
+        loc, rot, scale = clean_local_trs(loc, rot, scale, settings.unit_scale)
+        if settings.trace_transforms:
+            print(f"[ACT FBX TRS] {ob_obj.name!r} source={source} "
+                  f"unit_cm={settings.unit_scale!r} raw={raw!r} "
+                  f"written={(loc, rot, scale)!r}")
 
     tmpl = elem_props_template_init(scene_data.templates, b"Model")
     # For now add only loc/rot/scale...
@@ -3533,6 +3547,7 @@ def save_single(operator, scene, depsgraph, filepath="",
                 colors_type='SRGB',
                 prioritize_active_color=False,
                 clean_transforms=False,
+                trace_transforms=False,
                 **kwargs
                 ):
 
@@ -3600,7 +3615,7 @@ def save_single(operator, scene, depsgraph, filepath="",
         bake_anim, bake_anim_use_all_bones, bake_anim_use_nla_strips, bake_anim_use_all_actions,
         bake_anim_step, bake_anim_simplify_factor, bake_anim_force_startend_keying,
         False, media_settings, use_custom_props, colors_type, prioritize_active_color,
-        bool(clean_transforms)
+        bool(clean_transforms), bool(trace_transforms)
     )
 
     import bpy_extras.io_utils
