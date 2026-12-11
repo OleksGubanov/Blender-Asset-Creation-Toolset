@@ -22,6 +22,11 @@ EXPORT_SMOOTHING_ITEMS = (("OFF", "Normals Only", ""),
 							("FACE", "Face", ""),
 							("EDGE", "Edge", ""))
 
+FBX_BACKEND_ITEMS = (
+    ("BLENDER", "Blender FBX", "Original Blender FBX exporter and ACT presets"),
+    ("ACT", "ACT FBX", "Bundled experimental Blender 5.3 FBX writer for static Unity assets. Import with Bake Axis Conversion off"),
+)
+
 EXPORT_TARGET_ENGINE_ITEMS = (("UNITY", "Unity", ""),
 								("UNREAL", "Unreal", ""),
 								("UNITY_PRE_ROTATED", "Unity (Pre-Rotated)", ""))
