@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: 2014 Bastien Montagne
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
+# Modified in the OleksGubanov ACT fork, 2026-12-11; see UPSTREAM.md for changes.
 
 import math
 import time
