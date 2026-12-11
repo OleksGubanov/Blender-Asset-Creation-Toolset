@@ -2,7 +2,7 @@
 schema_version = "1.0.0"
 
 id = "act_game_asset_creation_toolset"
-version = "2025.2.2"
+version = "2025.2.3"
 name = "ACT: Game Asset Creation Toolset (Oleks Fork)"
 tagline = "Tools for easy create and export low-poly game assets"
 maintainer = "OleksGubanov (fork maintainer)"
