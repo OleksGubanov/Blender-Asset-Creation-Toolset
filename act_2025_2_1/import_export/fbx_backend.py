@@ -2,8 +2,7 @@
 """Opt-in private FBX writer for static Unity assets; no global monkey patches."""
 import bpy
 
-from ..common import utils as common_utils
-from .fbx_routing import resolve_route
+from .fbx_routing import resolve_route, unity_writer_options
 
 
 class FBXBackendError(RuntimeError):
@@ -12,8 +11,7 @@ class FBXBackendError(RuntimeError):
 
 def route_for_context(context):
     act = context.scene.act
-    prefs = context.preferences.addons[common_utils.get_package_name()].preferences
-    return resolve_route(act.export_format, prefs.fbx_backend, act.export_target_engine)
+    return resolve_route(act.export_format, act.fbx_backend, act.export_target_engine)
 
 
 def validate_static(context, act):
@@ -55,21 +53,16 @@ class _Reporter:
         print(f"[ACT FBX] {', '.join(sorted(levels))}: {message}")
 
 
-def export_unity_static(context, act, params, *, clean_transforms=False, trace_transforms=False):
-    """Use the bundled native writer and bake axes during serialization."""
+def export_unity_static(context, act, params, *, target, clean_transforms=False, trace_transforms=False):
+    """Use the private writer with the selected Unity preset's axis policy."""
     try:
         validate_static(context, act)
         from bpy_extras.io_utils import axis_conversion
         from .act_fbx import export_fbx_bin
 
         keywords = dict(params)
+        keywords.update(unity_writer_options(target))
         keywords.update(
-            apply_scale_options="FBX_SCALE_UNITS",
-            axis_forward="-Z",
-            axis_up="Y",
-            apply_unit_scale=True,
-            use_space_transform=True,
-            bake_space_transform=True,
             bake_anim=False,
             clean_transforms=bool(clean_transforms),
             trace_transforms=bool(trace_transforms),
@@ -78,7 +71,8 @@ def export_unity_static(context, act, params, *, clean_transforms=False, trace_t
         keywords["global_matrix"] = axis_conversion(
             to_forward=keywords["axis_forward"], to_up=keywords["axis_up"]
         ).to_4x4()
-        print("[ACT FBX] Bundled writer: Unity static hierarchy conversion (-Z/Y); Unity Bake Axis Conversion OFF")
+        print(f"[ACT FBX] Bundled writer: preset={target} axis_bake={keywords['bake_space_transform']} "
+              "Unity Bake Axis Conversion OFF")
         print(f"[ACT FBX] Clean Transforms: {'ON' if clean_transforms else 'OFF'}")
         result = export_fbx_bin.save(_Reporter(), context, **keywords)
         if "FINISHED" not in result:
