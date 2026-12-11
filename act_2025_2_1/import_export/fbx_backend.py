@@ -46,7 +46,7 @@ class _Reporter:
         print(f"[ACT FBX] {', '.join(sorted(levels))}: {message}")
 
 
-def export_unity_static(context, act, params):
+def export_unity_static(context, act, params, *, clean_transforms=False):
     """Use the bundled native writer and bake axes during serialization."""
     try:
         validate_static(context, act)
@@ -61,12 +61,14 @@ def export_unity_static(context, act, params):
             use_space_transform=True,
             bake_space_transform=True,
             bake_anim=False,
+            clean_transforms=bool(clean_transforms),
             object_types={"EMPTY", "MESH"},
         )
         keywords["global_matrix"] = axis_conversion(
             to_forward=keywords["axis_forward"], to_up=keywords["axis_up"]
         ).to_4x4()
         print("[ACT FBX] Bundled writer: Unity static hierarchy conversion (-Z/Y); Unity Bake Axis Conversion OFF")
+        print(f"[ACT FBX] Clean Transforms: {'ON' if clean_transforms else 'OFF'}")
         result = export_fbx_bin.save(_Reporter(), context, **keywords)
         if "FINISHED" not in result:
             raise FBXBackendError("ACT FBX writer cancelled")
