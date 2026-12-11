@@ -6,7 +6,7 @@ import sys
 from datetime import datetime
 
 from ..common import utils as common_utils
-from . import utils
+from . import utils, fbx_backend
 
 # FBX/OBJ/GLTF export
 class ACTExport(bpy.types.Operator):
@@ -78,12 +78,12 @@ class ACTExport(bpy.types.Operator):
 			self.prepare_and_export(context, act, current_selected_obj, start_active_obj, path, name, incorrect_names,
 			                        preserve_shared, shared_mesh_groups, shared_mesh_reports)
 		except Exception as err:
-			if not use_offset:
+			if not use_offset and not isinstance(err, fbx_backend.FBXBackendError):
 				raise
 			# Restore the original scene using ACT's existing undo mechanism.
 			bpy.ops.ed.undo_push(message="")
 			bpy.ops.ed.undo()
-			self.report({"ERROR"}, f"Collection export failed: {err}")
+			self.report({"ERROR"}, f"FBX export failed: {err}" if isinstance(err, fbx_backend.FBXBackendError) else f"Collection export failed: {err}")
 			return {"CANCELLED"}
 
 		# Show message about incorrect names
