@@ -199,7 +199,7 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 # region Common Settings
 	fbx_backend: EnumProperty(
 		name="FBX Exporter",
-		description="Choose the FBX writer for the standard Unity preset; ACT is experimental and supports static assets on Blender 5.3",
+		description="Choose the FBX writer; ACT supports static assets for both Unity presets on Blender 5.3 and skips legacy pre-rotation",
 		items=(("BLENDER", "Blender FBX Exporter", "Original ACT workflow"),
 		       ("ACT", "ACT FBX Exporter (Experimental)", "Bundled Blender 5.3 writer with hierarchy axis correction; static Unity assets only")),
 		default="BLENDER",
