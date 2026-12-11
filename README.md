@@ -1,11 +1,11 @@
 # Blender Addon: ACT: Game Asset Creation Toolset
 
-> **Unofficial OleksGubanov fork — 2025.2.2 (2026-12-11).** Based on ACT 2025.2.1 by Ivan Vostrikov and contributors. Not an official ACT or Blender Foundation release. The original project remains [mrven/Blender-Asset-Creation-Toolset](https://github.com/mrven/Blender-Asset-Creation-Toolset).
+> **Unofficial OleksGubanov fork — 2025.2.2.1 (2026-12-11; Blender extension version 2025.2.3).** Based on ACT 2025.2.1 by Ivan Vostrikov and contributors. Not an official ACT or Blender Foundation release. The original project remains [mrven/Blender-Asset-Creation-Toolset](https://github.com/mrven/Blender-Asset-Creation-Toolset).
 
 ## Fork release
 
-- [Installable add-on source folder](https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/tree/release/oleks-act-2025.2.2/act_2025_2_1) (download this folder as a ZIP, e.g. via https://githubfolder.com/, then Blender > Preferences > Install from Disk). No build step is needed. The root repository ZIP is not the add-on ZIP.
-- [Release notes and validation scope](docs/RELEASE_OLEKS_2025_2_2.md) · [Upstream contribution plan](docs/UPSTREAM_CONTRIBUTIONS.md).
+- [Installable add-on source folder](https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/tree/release/oleks-act-2025.2.2.1/act_2025_2_1) (download this folder as a ZIP, e.g. via https://githubfolder.com/, then Blender > Preferences > Install from Disk). No build step is needed. The root repository ZIP is not the add-on ZIP.
+- [Patch release notes](docs/RELEASE_OLEKS_2025_2_2_1.md) · [Original release notes and validation scope](docs/RELEASE_OLEKS_2025_2_2.md) · [Upstream contribution plan](docs/UPSTREAM_CONTRIBUTIONS.md).
 - [License and attribution notices](act_2025_2_1/NOTICE.md) · [GPL license](LICENSE) · [Bundled FBX provenance](act_2025_2_1/import_export/act_fbx/UPSTREAM.md).
 - Tested workflow: Blender 5.3.1 and Unity 6.3 LTS, static assets. Blender FBX remains the default; ACT FBX and Clean Transforms are opt-in. Per-object transform logging is off by default.
 
