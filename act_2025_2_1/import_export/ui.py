@@ -1,6 +1,6 @@
 import bpy
 
-from . import operators
+from . import operators, fbx_backend
 from ..common import utils as common_utils
 
 package_name = common_utils.get_package_name()
@@ -23,6 +23,7 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 		prefs = context.preferences.addons[package_name].preferences
 
 		layout = self.layout
+		route = fbx_backend.route_for_context(context)
 
 		# Export Mode
 		row = layout.row(align=True)
@@ -40,19 +41,27 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 			row.label(text="Target Engine:")
 			row.prop(act, "export_target_engine", expand=False)
 
-			if act.export_target_engine == "UNITY" and prefs.show_export_axis_tooltip:
-				box = layout.box()
-				row = box.row()
-				if prefs.fbx_backend == "ACT":
-					row.label(text="ACT FBX (Experimental)", icon="INFO")
-					row = box.row()
-					row.label(text='Unity: Bake Axis Conversion OFF')
-				else:
-					row.label(text='Set "Bake Axis Conversion"', icon="INFO")
-					row = box.row()
-					row.label(text="options in Unity to correct axes")
+			row = layout.row(align=True)
+			row.prop(prefs, "fbx_backend", text="FBX Exporter")
+			box = layout.box()
+			if route.error:
+				box.label(text="ACT FBX: unsupported target", icon="ERROR")
+				box.label(text="Select Blender FBX Exporter")
+			elif route.backend == "ACT":
+				box.label(text="Active: ACT FBX", icon="CHECKMARK")
+				box.label(text="Axis conversion: built-in")
+				if act.export_target_engine == "UNITY_PRE_ROTATED":
+					box.label(text="Legacy pre-rotation skipped", icon="INFO")
+				box.prop(prefs, "fbx_clean_transforms")
+				if prefs.fbx_clean_transforms:
+					box.prop(prefs, "fbx_trace_transforms")
+				box.label(text="Unity: Bake Axis Conversion OFF")
+			else:
+				box.label(text="Active: Blender FBX", icon="INFO")
+				if route.target == "UNITY" and prefs.show_export_axis_tooltip:
+					box.label(text="Unity: Bake Axis Conversion ON")
 
-			if act.export_target_engine == "UNREAL" and prefs.show_export_axis_tooltip:
+			if route.target == "UNREAL" and prefs.show_export_axis_tooltip and not route.error:
 				box = layout.box()
 				row = box.row()
 				row.label(text='Set "Force Front X Axis"', icon="INFO")
@@ -83,7 +92,7 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 					row.prop(act, "apply_loc", text="Location", icon="CHECKBOX_DEHLT")
 
 			if act.export_format == "FBX":
-				if act.apply_rot and act.export_mode == "PARENT" and act.export_target_engine != "UNITY":
+				if act.apply_rot and act.export_mode == "PARENT" and route.target != "UNITY":
 					row = box.row()
 					row.prop(act, "apply_rot_rotated", text="Apply for Rotated Objects")
 
@@ -208,8 +217,9 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 
 		row = layout.row()
 		if act.export_format == "FBX":
-			if act.export_target_engine in {"UNITY_PRE_ROTATED", "UNITY"}:
-				row.operator(operators.ACTExport.bl_idname, text="Export FBX to Unity")
+			row.enabled = not route.error
+			if route.target in {"UNITY_PRE_ROTATED", "UNITY"}:
+				row.operator(operators.ACTExport.bl_idname, text="Export FBX to Unity (ACT)" if route.backend == "ACT" else "Export FBX to Unity (Blender)")
 			else:
 				row.operator(operators.ACTExport.bl_idname, text="Export FBX to Unreal")
 		if act.export_format in {"OBJ", "GLTF"}:
