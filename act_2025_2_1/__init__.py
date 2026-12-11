@@ -1,11 +1,13 @@
+# Unofficial ACT fork, modified 2026-12-11; original authors retained below.
+# GPL-3.0-or-later; see LICENSE and NOTICE.md in this package.
 bl_info = {
-	"name": "ACT: Game Asset Creation Toolset",
+	"name": "ACT: Game Asset Creation Toolset (Oleks Fork)",
 	"description": "Tools for easy create and export low-poly game assets",
 	"author": "Ivan 'mrven' Vostrikov,  Felipe Torrents, mokalux, Oxicid, ani-kun",
-	"wiki_url": "https://github.com/mrven/Blender-Asset-Creation-Toolset#readme",
-	"tracker_url": "https://github.com/mrven/Blender-Asset-Creation-Toolset/issues",
-	"doc_url": "https://github.com/mrven/Blender-Asset-Creation-Toolset#readme",
-	"version": (2025, 2, 1),
+	"wiki_url": "https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/tree/release/oleks-act-2025.2.2#readme",
+	"tracker_url": "https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/issues",
+	"doc_url": "https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/tree/release/oleks-act-2025.2.2#readme",
+	"version": (2025, 2, 2),
 	"blender": (3, 0, 0),
 	"location": "3D View > Toolbox > ACT",
 	"category": "Object",
