@@ -43,9 +43,14 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 			if act.export_target_engine == "UNITY" and prefs.show_export_axis_tooltip:
 				box = layout.box()
 				row = box.row()
-				row.label(text='Set "Bake Axis Conversion"', icon="INFO")
-				row = box.row()
-				row.label(text="options in Unity to correct axes")
+				if prefs.fbx_backend == "ACT":
+					row.label(text="ACT FBX (Experimental)", icon="INFO")
+					row = box.row()
+					row.label(text='Unity: Bake Axis Conversion OFF')
+				else:
+					row.label(text='Set "Bake Axis Conversion"', icon="INFO")
+					row = box.row()
+					row.label(text="options in Unity to correct axes")
 
 			if act.export_target_engine == "UNREAL" and prefs.show_export_axis_tooltip:
 				box = layout.box()
