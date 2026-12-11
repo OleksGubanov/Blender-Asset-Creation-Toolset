@@ -15,8 +15,28 @@ class RoutingTests(unittest.TestCase):
     def test_act_unity(self):
         self.assertEqual(route("FBX", "ACT", "UNITY"), ("ACT", "UNITY", ""))
 
-    def test_act_pre_rotated_uses_same_writer_and_preparation(self):
-        self.assertEqual(route("FBX", "ACT", "UNITY_PRE_ROTATED"), ("ACT", "UNITY", ""))
+    def test_act_pre_rotated_preserves_legacy_preparation(self):
+        self.assertEqual(route("FBX", "ACT", "UNITY_PRE_ROTATED"), ("ACT", "UNITY_PRE_ROTATED", ""))
+
+    def test_act_unity_bakes_axes(self):
+        self.assertEqual(module.unity_writer_options("UNITY"), {
+            "axis_forward": "-Z", "axis_up": "Y",
+            "apply_scale_options": "FBX_SCALE_UNITS",
+            "apply_unit_scale": True, "use_space_transform": True,
+            "bake_space_transform": True,
+        })
+
+    def test_act_pre_rotated_does_not_bake_twice(self):
+        self.assertEqual(module.unity_writer_options("UNITY_PRE_ROTATED"), {
+            "axis_forward": "-Z", "axis_up": "Y",
+            "apply_scale_options": "FBX_SCALE_ALL",
+            "apply_unit_scale": True, "use_space_transform": True,
+            "bake_space_transform": False,
+        })
+
+    def test_invalid_writer_target(self):
+        with self.assertRaises(ValueError):
+            module.unity_writer_options("UNREAL")
 
     def test_native_presets_unchanged(self):
         for target in ("UNITY", "UNITY_PRE_ROTATED", "UNREAL"):
