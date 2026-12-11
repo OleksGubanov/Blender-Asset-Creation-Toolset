@@ -210,7 +210,7 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 		if act.export_format == "FBX":
 			row.enabled = not route.error
 			if route.target in {"UNITY_PRE_ROTATED", "UNITY"}:
-				row.operator(operators.ACTExport.bl_idname, text="Export FBX to Unity (ACT)" if route.backend == "ACT" else "Export FBX to Unity (Blender)")
+				row.operator(operators.ACTExport.bl_idname, text="Export FBX to Unity")
 			else:
 				row.operator(operators.ACTExport.bl_idname, text="Export FBX to Unreal")
 		if act.export_format in {"OBJ", "GLTF"}:
