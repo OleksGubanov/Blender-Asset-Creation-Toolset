@@ -1,13 +1,14 @@
+# Unofficial fork release, modified 2026-12-11. Original ACT: Ivan Vostrikov and contributors.
 schema_version = "1.0.0"
 
 id = "act_game_asset_creation_toolset"
-version = "2025.2.1"
-name = "ACT: Game Asset Creation Toolset"
+version = "2025.2.2"
+name = "ACT: Game Asset Creation Toolset (Oleks Fork)"
 tagline = "Tools for easy create and export low-poly game assets"
-maintainer = "Ivan Vostrikov <mrven1989@gmail.com>"
+maintainer = "OleksGubanov (fork maintainer)"
 type = "add-on"
 
-website = "https://github.com/mrven/Blender-Asset-Creation-Toolset"
+website = "https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset"
 
 tags = ["3D View", "Object", "UV", "Mesh", "Import-Export", "Modeling"]
 
