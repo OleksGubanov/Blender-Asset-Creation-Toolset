@@ -1907,8 +1907,8 @@ FBXExportSettings = namedtuple("FBXExportSettings", (
     "bake_anim", "bake_anim_use_all_bones", "bake_anim_use_nla_strips", "bake_anim_use_all_actions",
     "bake_anim_step", "bake_anim_simplify_factor", "bake_anim_force_startend_keying",
     "use_metadata", "media_settings", "use_custom_props", "colors_type", "prioritize_active_color",
-    "clean_transforms",
-), defaults=(False,))
+    "clean_transforms", "trace_transforms",
+), defaults=(False, False))
 
 # Helper container gathering some data we need multiple times:
 #     * templates.
