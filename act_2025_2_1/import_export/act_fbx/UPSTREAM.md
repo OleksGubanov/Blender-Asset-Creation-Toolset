@@ -12,6 +12,7 @@ Local modifications:
 - __init__.py: retain only upstream bl_info and copyright/license notices. No Blender operator registration.
 - export_fbx_bin.py and fbx_utils.py: optional static Model local TRS cleanup, in double precision immediately before serialization.
 - clean_transforms.py: independent ACT numerical cleanup helper; no mesh edits.
+- hierarchy_precision.py: recover static object local transforms from parent inverse and basis using float64; validated world-space consistency, separate instance fallback. export_fbx_bin.py preserves float64 translation through serialization and optionally logs written TRS.
 
 Original upstream Git blob IDs:
 - fbx_utils.py: 3880bc7f9f9acfe8e4113713e4322743f2462bac
