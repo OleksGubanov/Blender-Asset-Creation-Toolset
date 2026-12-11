@@ -25,41 +25,32 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 		layout = self.layout
 		route = fbx_backend.route_for_context(context)
 
-		# Export Mode
-		row = layout.row(align=True)
+		# Keep all four export dropdowns aligned to the same column.
+		row = layout.split(factor=0.5, align=True)
 		row.label(text="Export Mode:")
-		row.prop(act, "export_mode", expand=False)
+		row.prop(act, "export_mode", text="", expand=False)
 
-		# Export Format (FBX or OBJ)
-		row = layout.row(align=True)
+		row = layout.split(factor=0.5, align=True)
 		row.label(text="File Format:")
-		row.prop(act, "export_format", expand=False)
+		row.prop(act, "export_format", text="", expand=False)
 
 		if act.export_format == "FBX":
-			# Target Engine
-			row = layout.row(align=True)
+			row = layout.split(factor=0.5, align=True)
 			row.label(text="Target Engine:")
-			row.prop(act, "export_target_engine", expand=False)
+			row.prop(act, "export_target_engine", text="", expand=False)
 
-			row = layout.row(align=True)
-			row.prop(prefs, "fbx_backend", text="FBX Exporter")
-			box = layout.box()
+			row = layout.split(factor=0.5, align=True)
+			row.label(text="FBX Exporter:")
+			row.prop(act, "fbx_backend", text="", expand=False)
+
 			if route.error:
-				box.label(text="ACT FBX: unsupported target", icon="ERROR")
-				box.label(text="Select Blender FBX Exporter")
+				layout.label(text="ACT FBX supports Unity only", icon="ERROR")
 			elif route.backend == "ACT":
-				box.label(text="Active: ACT FBX", icon="CHECKMARK")
-				box.label(text="Axis conversion: built-in")
-				if act.export_target_engine == "UNITY_PRE_ROTATED":
-					box.label(text="Legacy pre-rotation skipped", icon="INFO")
-				box.prop(prefs, "fbx_clean_transforms")
-				if prefs.fbx_clean_transforms:
-					box.prop(prefs, "fbx_trace_transforms")
-				box.label(text="Unity: Bake Axis Conversion OFF")
-			else:
-				box.label(text="Active: Blender FBX", icon="INFO")
-				if route.target == "UNITY" and prefs.show_export_axis_tooltip:
-					box.label(text="Unity: Bake Axis Conversion ON")
+				layout.box().prop(act, "fbx_clean_transforms")
+			elif route.target == "UNITY" and prefs.show_export_axis_tooltip:
+				box = layout.box()
+				box.label(text='Set "Bake Axis Conversion"', icon="INFO")
+				box.label(text="options in Unity to correct axes")
 
 			if route.target == "UNREAL" and prefs.show_export_axis_tooltip and not route.error:
 				box = layout.box()
