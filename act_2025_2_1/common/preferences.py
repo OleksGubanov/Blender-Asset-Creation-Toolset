@@ -197,20 +197,6 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 	)
 # endregion
 # region Common Settings
-	fbx_backend: EnumProperty(
-		name="FBX Exporter",
-		description="Choose the FBX writer; ACT supports static assets for both Unity presets on Blender 5.3 and skips legacy pre-rotation",
-		items=(("BLENDER", "Blender FBX Exporter", "Original ACT workflow"),
-		       ("ACT", "ACT FBX Exporter (Experimental)", "Bundled Blender 5.3 writer with hierarchy axis correction; static Unity assets only")),
-		default="BLENDER",
-		update=update_save_config)
-
-	fbx_clean_transforms: BoolProperty(
-		name="Clean Transforms",
-		description="Remove small numerical errors in exported static Unity local position, rotation and scale; preserve off-grid values and source geometry",
-		default=False,
-		update=update_save_config)
-
 	fbx_trace_transforms: BoolProperty(
 		name="Log FBX Transforms",
 		description="Print actual local translation, rotation and scale before and after cleanup for each exported Mesh and Empty in the system console",
@@ -245,6 +231,10 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 	custom_export_path: BoolProperty(name="", update=update_save_config)
 	export_path: StringProperty(name="", subtype="DIR_PATH", update=update_save_config)
 	export_target_engine: EnumProperty(name="", items=EXPORT_TARGET_ENGINE_ITEMS, update=update_save_config)
+	fbx_backend: EnumProperty(name="", description="Default FBX exporter for new scenes",
+	                          items=FBX_BACKEND_ITEMS, default="BLENDER", update=update_save_config)
+	fbx_clean_transforms: BoolProperty(name="Clean Transforms", default=False, update=update_save_config,
+		description="Default local-transform cleanup for ACT FBX exports")
 	# Custom Export Options props
 	export_custom_options: BoolProperty(name="", update=update_save_config)
 	export_loose_edges: BoolProperty(name="", update=update_save_config)
@@ -370,13 +360,7 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 		row = box.row()
 		row.label(text="Common Settings:")
 		row = box.row(align=True)
-		row.prop(self, "fbx_backend")
-		if self.fbx_backend == "ACT":
-			row = box.row(align=True)
-			row.prop(self, "fbx_clean_transforms")
-			if self.fbx_clean_transforms:
-				row = box.row(align=True)
-				row.prop(self, "fbx_trace_transforms")
+		row.prop(self, "fbx_trace_transforms")
 		row = box.row(align=True)
 		row.label(text="Show Export Axes for UE/Unity Tooltip")
 		row.prop(self, "show_export_axis_tooltip")
@@ -398,6 +382,11 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 				row = box.row(align=True)
 				row.label(text="Target Engine")
 				row.prop(self, "export_target_engine")
+				row = box.row(align=True)
+				row.label(text="FBX Exporter")
+				row.prop(self, "fbx_backend", text="")
+				if self.fbx_backend == "ACT":
+					box.row().prop(self, "fbx_clean_transforms")
 			if self.export_mode == "COLLECTION":
 				row = box.row(align=True)
 				row.prop(self, "use_collection_instance_offset")
