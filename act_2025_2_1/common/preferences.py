@@ -197,6 +197,14 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 	)
 # endregion
 # region Common Settings
+	fbx_backend: EnumProperty(
+		name="FBX Exporter",
+		description="Choose the FBX writer for the standard Unity preset; ACT is experimental and supports static assets on Blender 5.3",
+		items=(("BLENDER", "Blender FBX Exporter", "Original ACT workflow"),
+		       ("ACT", "ACT FBX Exporter (Experimental)", "Bundled Blender 5.3 writer with hierarchy axis correction; static Unity assets only")),
+		default="BLENDER",
+		update=update_save_config)
+
 	show_export_axis_tooltip: BoolProperty(
 		name="",
 		description="Show/Hide Export Axes Conversion Tooltip for UE/Unity",
@@ -349,6 +357,8 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 		box = layout.box()
 		row = box.row()
 		row.label(text="Common Settings:")
+		row = box.row(align=True)
+		row.prop(self, "fbx_backend")
 		row = box.row(align=True)
 		row.label(text="Show Export Axes for UE/Unity Tooltip")
 		row.prop(self, "show_export_axis_tooltip")
