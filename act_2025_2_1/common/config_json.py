@@ -46,6 +46,13 @@ def load_or_initialize_prefs():
 		save_addon_prefs()
 
 
+def copy_fbx_defaults(props, prefs, force=False):
+	"""Initialize new FBX settings in old scenes without overwriting saved values."""
+	for key in ("fbx_backend", "fbx_clean_transforms"):
+		if force or not props.is_property_set(key):
+			setattr(props, key, getattr(prefs, key))
+
+
 def copy_prefs_to_props(force = False):
 	props = getattr(bpy.context.scene, "act", None)
 
@@ -53,6 +60,14 @@ def copy_prefs_to_props(force = False):
 		return
 
 	prefs = bpy.context.preferences.addons[package_name].preferences
+
+	# Backfill fields even in old .blend files whose ACT settings were initialized
+	# before the scene-local FBX backend and cleanup options were introduced.
+	# Do not overwrite the saved settings of other scenes.
+	for scene in bpy.data.scenes:
+		if scene.library is None:
+			copy_fbx_defaults(scene.act, prefs, force=False)
+	copy_fbx_defaults(props, prefs, force=force or not getattr(props, "initialized", False))
 
 	if not getattr(props, "initialized", False) or force:
 		# Export
