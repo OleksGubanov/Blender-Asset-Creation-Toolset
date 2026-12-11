@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: 2011-2023 Blender Foundation
 # SPDX-License-Identifier: GPL-2.0-or-later
+# Modified in the OleksGubanov ACT fork, 2026-12-11; see UPSTREAM.md for changes.
 """Private FBX writer bundled with ACT; no operator registration."""
 bl_info = {
     "name": "FBX format",
