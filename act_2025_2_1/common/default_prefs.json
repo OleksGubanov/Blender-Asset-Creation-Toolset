@@ -25,6 +25,7 @@
     "uv_material_panel_category": "ACT",
     "fbx_backend": "BLENDER",
     "fbx_clean_transforms": false,
+    "fbx_trace_transforms": false,
     "show_export_axis_tooltip": true,
     "export_mode": "PARENT",
     "export_format": "FBX",
