@@ -69,6 +69,10 @@ def export_model(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 
 def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 	act = bpy.context.scene.act
+	prefs = bpy.context.preferences.addons[common_utils.get_package_name()].preferences
+	route = fbx_backend.route_for_context(bpy.context)
+	if route.error:
+		raise fbx_backend.FBXBackendError(route.error)
 
 	# Defaults for UNITY_PRE_ROTATED
 	export_fbx_params = dict(filepath=str(path + name + ".fbx"),
@@ -87,12 +91,12 @@ def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 							 axis_up="Y",
 							 use_space_transform=True)
 
-	if act.export_target_engine == "UNITY":
+	if route.target == "UNITY":
 		export_fbx_params["apply_scale_options"] = "FBX_SCALE_UNITS"
 		export_fbx_params["axis_forward"] = "-Y"
 		export_fbx_params["axis_up"] = "Z"
 		export_fbx_params["use_space_transform"] = False
-	elif act.export_target_engine == "UNREAL":
+	elif route.target == "UNREAL":
 		export_fbx_params["apply_scale_options"] = "FBX_SCALE_NONE"
 
 	if act.export_custom_options:
@@ -116,15 +120,21 @@ def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 		export_fbx_params["use_armature_deform_only"] = act.export_only_deform_bones
 		export_fbx_params["colors_type"] = act.export_vc_color_space
 
-	allowed_args = bpy.ops.export_scene.fbx.get_rna_type().properties.keys()
-	export_params = {k: v for k, v in export_fbx_params.items() if k in allowed_args}
+	if route.backend == "ACT":
+		export_params = export_fbx_params
+	else:
+		allowed_args = bpy.ops.export_scene.fbx.get_rna_type().properties.keys()
+		export_params = {k: v for k, v in export_fbx_params.items() if k in allowed_args}
 	instance_plan = preparation_error = None
 	if shared_mesh_groups is not None:
 		from . import fbx_instance_material_repair as instance_repair
 		shared_mesh_groups, instance_plan, preparation_error = instance_repair.prepare_export(
-			bpy.context, shared_mesh_groups)
-	prefs = bpy.context.preferences.addons[common_utils.get_package_name()].preferences
-	if prefs.fbx_backend == "ACT" and act.export_target_engine == "UNITY":
+			bpy.context, shared_mesh_groups, effective_target=route.target)
+	print(f"[ACT FBX ROUTE] build=backend-routing-v1 backend={route.backend} "
+	      f"requested={act.export_target_engine} effective={route.target} "
+	      f"clean={prefs.fbx_clean_transforms if route.backend == 'ACT' else False} "
+	      f"file={export_params['filepath']!r}")
+	if route.backend == "ACT":
 		status = fbx_backend.export_unity_static(
 			bpy.context, act, export_params, clean_transforms=prefs.fbx_clean_transforms,
 			trace_transforms=prefs.fbx_trace_transforms)
