@@ -125,7 +125,8 @@ def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 			bpy.context, shared_mesh_groups)
 	prefs = bpy.context.preferences.addons[common_utils.get_package_name()].preferences
 	if prefs.fbx_backend == "ACT" and act.export_target_engine == "UNITY":
-		status = fbx_backend.export_unity_static(bpy.context, act, export_params)
+		status = fbx_backend.export_unity_static(
+			bpy.context, act, export_params, clean_transforms=prefs.fbx_clean_transforms)
 	else:
 		status = bpy.ops.export_scene.fbx(**export_params)
 
