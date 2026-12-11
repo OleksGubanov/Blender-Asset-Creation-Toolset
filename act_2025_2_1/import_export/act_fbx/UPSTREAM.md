@@ -10,6 +10,8 @@ ACT is distributed under GPL-3.0-or-later; see the repository LICENSE and bundle
 Local modifications:
 - fbx_utils.py: replace recursive parent-basis compensation in ObjectWrapper.fbx_object_matrix with direct global_matrix multiplication.
 - __init__.py: retain only upstream bl_info and copyright/license notices. No Blender operator registration.
+- export_fbx_bin.py and fbx_utils.py: optional static Model local TRS cleanup, in double precision immediately before serialization.
+- clean_transforms.py: independent ACT numerical cleanup helper; no mesh edits.
 
 Original upstream Git blob IDs:
 - fbx_utils.py: 3880bc7f9f9acfe8e4113713e4322743f2462bac
