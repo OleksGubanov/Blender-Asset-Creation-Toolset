@@ -4,9 +4,10 @@ from collections import defaultdict, Counter
 from pathlib import Path
 
 
-def available(settings):
+def available(settings, effective_target=None):
     return (settings.export_format == "FBX" and settings.export_mode == "COLLECTION"
-            and settings.export_target_engine == "UNITY" and not settings.export_combine_meshes
+            and (effective_target if effective_target is not None else settings.export_target_engine) == "UNITY"
+            and not settings.export_combine_meshes
             and not settings.delete_mats_before_export and not settings.triangulate_before_export
             and not settings.apply_rot and not settings.apply_scale)
 
