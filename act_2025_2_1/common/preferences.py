@@ -205,6 +205,12 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 		default="BLENDER",
 		update=update_save_config)
 
+	fbx_clean_transforms: BoolProperty(
+		name="Clean Transforms",
+		description="Remove small numerical errors in exported static Unity local position, rotation and scale; preserve off-grid values and source geometry",
+		default=False,
+		update=update_save_config)
+
 	show_export_axis_tooltip: BoolProperty(
 		name="",
 		description="Show/Hide Export Axes Conversion Tooltip for UE/Unity",
@@ -359,6 +365,9 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 		row.label(text="Common Settings:")
 		row = box.row(align=True)
 		row.prop(self, "fbx_backend")
+		if self.fbx_backend == "ACT":
+			row = box.row(align=True)
+			row.prop(self, "fbx_clean_transforms")
 		row = box.row(align=True)
 		row.label(text="Show Export Axes for UE/Unity Tooltip")
 		row.prop(self, "show_export_axis_tooltip")
