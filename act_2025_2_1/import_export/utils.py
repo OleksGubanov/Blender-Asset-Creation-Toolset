@@ -1,5 +1,8 @@
 import bpy
 
+from ..common import utils as common_utils
+from . import fbx_backend
+
 
 def export_model_with_offset(context, path, name, offset, shared_mesh_groups=None, shared_mesh_reports=None):
 	"""Translate selected objects in world space only for this export."""
@@ -120,7 +123,11 @@ def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 		from . import fbx_instance_material_repair as instance_repair
 		shared_mesh_groups, instance_plan, preparation_error = instance_repair.prepare_export(
 			bpy.context, shared_mesh_groups)
-	status = bpy.ops.export_scene.fbx(**export_params)
+	prefs = bpy.context.preferences.addons[common_utils.get_package_name()].preferences
+	if prefs.fbx_backend == "ACT" and act.export_target_engine == "UNITY":
+		status = fbx_backend.export_unity_static(bpy.context, act, export_params)
+	else:
+		status = bpy.ops.export_scene.fbx(**export_params)
 
 	# Preserve the native operator status for Collection Instance Offset.
 	result = None
