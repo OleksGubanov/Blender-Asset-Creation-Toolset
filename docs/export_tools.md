@@ -54,3 +54,16 @@ This profile supports Objects with Linked Data, more accurate for rigs, animatio
 #### "Unity (Pre-Rotated)" Export Profile
 
 This algorithm rotate geometry for each object 90 degrees by X Axis for correct axes in Unity. This algorithm doesn't require additional actions in Unity, but has some limitations (doesn't support multi-users, animations, etc.).
+
+### FBX Exporter (Oleks fork)
+
+The new dropdown selects **Blender FBX** (original writer, default) or **ACT FBX** (private experimental writer). The original presets retain their separate preparation rules. ACT FBX supports Blender 5.3 static Mesh/Empty Unity export only; choose Blender FBX for Unreal, rigs/animation or custom axes/scale.
+
+| Writer | Unity preset | Unity Model Importer: Bake Axis Conversion |
+|---|---|---|
+| Blender FBX | Unity | On |
+| Blender FBX | Unity (Pre-Rotated) | Off (legacy preparation) |
+| ACT FBX | Unity | Off (writer bakes axis basis) |
+| ACT FBX | Unity (Pre-Rotated) | Off (legacy preparation; writer does not bake again) |
+
+With ACT FBX selected, **Clean Transforms** optionally reconstructs eligible local transforms in float64 and removes small deviations near the position/rotation/scale grids. It does not modify source mesh data or force arbitrary coordinates to a grid. The tolerance is not a promise of exact floating-point arithmetic after import. Preserve Shared Meshes and Collection Instance Offset remain separate opt-in options. See [FBX_SHARED_MESHES.md](FBX_SHARED_MESHES.md) and [release notes](RELEASE_OLEKS_2025_2_2.md).
