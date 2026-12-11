@@ -130,13 +130,13 @@ def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 		from . import fbx_instance_material_repair as instance_repair
 		shared_mesh_groups, instance_plan, preparation_error = instance_repair.prepare_export(
 			bpy.context, shared_mesh_groups, effective_target=route.target)
-	print(f"[ACT FBX ROUTE] build=backend-routing-v1 backend={route.backend} "
+	print(f"[ACT FBX ROUTE] build=pre-rotation-ui-v1 backend={route.backend} "
 	      f"requested={act.export_target_engine} effective={route.target} "
-	      f"clean={prefs.fbx_clean_transforms if route.backend == 'ACT' else False} "
+	      f"clean={act.fbx_clean_transforms if route.backend == 'ACT' else False} "
 	      f"file={export_params['filepath']!r}")
 	if route.backend == "ACT":
 		status = fbx_backend.export_unity_static(
-			bpy.context, act, export_params, clean_transforms=prefs.fbx_clean_transforms,
+			bpy.context, act, export_params, target=route.target, clean_transforms=act.fbx_clean_transforms,
 			trace_transforms=prefs.fbx_trace_transforms)
 	else:
 		status = bpy.ops.export_scene.fbx(**export_params)
