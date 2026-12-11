@@ -225,13 +225,13 @@ def repair_file(filepath, plan):
     return result
 
 
-def prepare_export(context, groups):
+def prepare_export(context, groups, effective_target=None):
     """Snapshot only in the validated static Unity/By Collection configuration.
 
     Failures must not interrupt ACT's existing scene restoration path.
     A failed snapshot prevents both post-passes for that file.
     """
-    if groups is None or not instances.available(context.scene.act):
+    if groups is None or not instances.available(context.scene.act, effective_target=effective_target):
         return groups, None, None
     try:
         roots = instances.collection_roots(context.selected_objects)
