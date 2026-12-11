@@ -1,12 +1,12 @@
 # ACT: Game Asset Creation Toolset Changelog
 
-## Oleks ACT fork 2025.2.2.1 — 2026-12-11
+## Oleks ACT fork 2025.2.3 — 2026-12-11
 
 ### Fixed
 * Keep the original `Export FBX to Unity` button label when switching between Blender FBX and ACT FBX.
-* Update Blender extension version to 2025.2.3 (valid three-component semantic version); the GitHub patch release is named 2025.2.2.1.
+* Update Blender extension version to 2025.2.3.
 
-No changes to export algorithms, saved settings, default logging or licenses. See [patch release notes](docs/RELEASE_OLEKS_2025_2_2_1.md).
+No changes to export algorithms, saved settings, default logging or licenses. See [patch release notes](docs/RELEASE_OLEKS_2025_2_3.md).
 
 ## Oleks ACT fork 2025.2.2 — 2026-12-11
 
