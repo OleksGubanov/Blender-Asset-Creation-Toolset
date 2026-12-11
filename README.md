@@ -1,17 +1,28 @@
 # Blender Addon: ACT: Game Asset Creation Toolset
 
+> **Unofficial OleksGubanov fork — 2025.2.2 (2026-12-11).** Based on ACT 2025.2.1 by Ivan Vostrikov and contributors. Not an official ACT or Blender Foundation release. The original project remains [mrven/Blender-Asset-Creation-Toolset](https://github.com/mrven/Blender-Asset-Creation-Toolset).
+
+## Fork release
+
+- [Installable add-on source folder](https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/tree/release/oleks-act-2025.2.2/act_2025_2_1) (download this folder as a ZIP, e.g. via https://githubfolder.com/, then Blender > Preferences > Install from Disk). No build step is needed. The root repository ZIP is not the add-on ZIP.
+- [Release notes and validation scope](docs/RELEASE_OLEKS_2025_2_2.md) · [Upstream contribution plan](docs/UPSTREAM_CONTRIBUTIONS.md).
+- [License and attribution notices](act_2025_2_1/NOTICE.md) · [GPL license](LICENSE) · [Bundled FBX provenance](act_2025_2_1/import_export/act_fbx/UPSTREAM.md).
+- Tested workflow: Blender 5.3.1 and Unity 6.3 LTS, static assets. Blender FBX remains the default; ACT FBX and Clean Transforms are opt-in. Per-object transform logging is off by default.
+
+Report fork-specific bugs in this fork. The original project links, credits and documentation below are retained for attribution and upstream reference.
+
 ![Header](./docs/images/promo/cover.png)
 
 **ACT** is Many Tools for Game Asset Creation (Batch Export FBXs/GLTF for Unity/UE/Godot, Origin Aligment Tool, Renaming, UV Tools, Low-Poly Art workflow tools, etc.) for Blender.
 
-## ***Download latest version:***
+## Original ACT downloads (upstream, not this fork)
 * ***[(2025.2) Blender 4.2+ (from Blender Extensions)](https://extensions.blender.org/add-ons/act-game-asset-creation-toolset/)***
 * ***[(2025.2) Blender 3.0++ (even 5.0+)](https://github.com/mrven/Blender-Asset-Creation-Toolset/raw/master/release/act_2025_2_1.zip)***
 * ***[(3.1.5) Blender 2.9+](https://github.com/mrven/Blender-Asset-Creation-Toolset/raw/master/release/Asset_Creation_Toolset_3_1_5_290.zip)***
 * ***[(3.1.2) Blender 2.83+](https://github.com/mrven/Blender-Asset-Creation-Toolset/raw/master/release/Asset_Creation_Toolset_3_1_2_283.zip)***
 * ***[(2.4.1) Blender 2.79](https://github.com/mrven/Blender-Asset-Creation-Toolset/raw/master/release/Asset_Creation_Toolset_2_4_1_279.zip)***
 
-If you want to support me you can buy this addon:
+To support the original ACT author:
 * ***[Superhive](https://superhivemarket.com/products/act)***
 * ***[Gumroad](https://mrven.gumroad.com/l/hPXIh)***
 
