@@ -82,6 +82,10 @@ class ACTAddonProps(bpy.types.PropertyGroup):
 	export_custom_props: BoolProperty(name="", description="Custom Props", default=True)
 	# Export FBX Target Engine
 	export_target_engine: EnumProperty(name="", items=EXPORT_TARGET_ENGINE_ITEMS)
+	fbx_backend: EnumProperty(name="", description="FBX exporter for this scene",
+	                          items=FBX_BACKEND_ITEMS, default="BLENDER")
+	fbx_clean_transforms: BoolProperty(name="Clean Transforms", default=False,
+		description="Remove small numerical errors from exported local transforms without changing source meshes")
 	export_combine_meshes: BoolProperty(description="Combine Meshes before Export")
 	export_only_deform_bones: BoolProperty(name="", description="Only Deform Bones")
 	export_add_leaf_bones: BoolProperty(name="", description="Add Leaf Bones")
