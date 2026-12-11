@@ -18,6 +18,10 @@ class ACTExport(bpy.types.Operator):
 	def execute(self, context):
 		start_time = datetime.now()
 		act = context.scene.act
+		route = fbx_backend.route_for_context(context)
+		if route.error:
+			self.report({"ERROR"}, route.error)
+			return {"CANCELLED"}
 		act.export_dir = ""
 		incorrect_names = []
 
@@ -76,7 +80,7 @@ class ACTExport(bpy.types.Operator):
 		use_offset = act.export_mode == "COLLECTION" and act.use_collection_instance_offset
 		try:
 			self.prepare_and_export(context, act, current_selected_obj, start_active_obj, path, name, incorrect_names,
-			                        preserve_shared, shared_mesh_groups, shared_mesh_reports)
+			                        preserve_shared, shared_mesh_groups, shared_mesh_reports, route)
 		except Exception as err:
 			if not use_offset and not isinstance(err, fbx_backend.FBXBackendError):
 				raise
@@ -121,12 +125,12 @@ class ACTExport(bpy.types.Operator):
 		return {"FINISHED"}
 
 	def prepare_and_export(self, context, act, current_selected_obj, start_active_obj, path, name, incorrect_names,
-	                       preserve_shared, shared_mesh_groups, shared_mesh_reports):
+	                       preserve_shared, shared_mesh_groups, shared_mesh_reports, route):
 		def export_one(filename):
 			return utils.export_model(path, filename, shared_mesh_groups, shared_mesh_reports)
 
 		# Undoable operations
-		allow_multi_users = (act.export_format == "FBX" and act.export_target_engine == "UNITY"
+		allow_multi_users = (act.export_format == "FBX" and route.target == "UNITY"
 		                     and not act.export_combine_meshes and not act.export_mode == "INDIVIDUAL")
 
 		if not allow_multi_users:
@@ -176,8 +180,9 @@ class ACTExport(bpy.types.Operator):
 
 			# Apply Scale and Rotation for UNITY Export or GLTF
 			# Processing only objects without linked data
-			if (act.export_format == "FBX" and act.export_target_engine == "UNITY") or act.export_format == "GLTF":
+			if (act.export_format == "FBX" and route.target == "UNITY") or act.export_format == "GLTF":
 				if not (obj.type == "MESH" and obj.data.users > 1):
+					if route.backend != "ACT" or act.apply_rot or act.apply_scale:
 						bpy.ops.object.transform_apply(location=False, rotation=act.apply_rot, scale=act.apply_scale)
 			else:
 				# Apply scale
