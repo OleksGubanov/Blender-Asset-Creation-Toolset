@@ -46,7 +46,7 @@ class _Reporter:
         print(f"[ACT FBX] {', '.join(sorted(levels))}: {message}")
 
 
-def export_unity_static(context, act, params, *, clean_transforms=False):
+def export_unity_static(context, act, params, *, clean_transforms=False, trace_transforms=False):
     """Use the bundled native writer and bake axes during serialization."""
     try:
         validate_static(context, act)
@@ -62,6 +62,7 @@ def export_unity_static(context, act, params, *, clean_transforms=False):
             bake_space_transform=True,
             bake_anim=False,
             clean_transforms=bool(clean_transforms),
+            trace_transforms=bool(trace_transforms),
             object_types={"EMPTY", "MESH"},
         )
         keywords["global_matrix"] = axis_conversion(
