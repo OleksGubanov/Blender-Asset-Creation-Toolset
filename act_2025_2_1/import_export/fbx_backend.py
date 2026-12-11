@@ -2,9 +2,18 @@
 """Opt-in private FBX writer for static Unity assets; no global monkey patches."""
 import bpy
 
+from ..common import utils as common_utils
+from .fbx_routing import resolve_route
+
 
 class FBXBackendError(RuntimeError):
     """ACT restores its temporary export preparation before reporting this error."""
+
+
+def route_for_context(context):
+    act = context.scene.act
+    prefs = context.preferences.addons[common_utils.get_package_name()].preferences
+    return resolve_route(act.export_format, prefs.fbx_backend, act.export_target_engine)
 
 
 def validate_static(context, act):
@@ -55,6 +64,7 @@ def export_unity_static(context, act, params, *, clean_transforms=False, trace_t
 
         keywords = dict(params)
         keywords.update(
+            apply_scale_options="FBX_SCALE_UNITS",
             axis_forward="-Z",
             axis_up="Y",
             apply_unit_scale=True,
