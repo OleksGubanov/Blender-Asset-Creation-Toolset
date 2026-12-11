@@ -23,6 +23,7 @@
     "uv_uv_category": "ACT",
     "view3d_uv_panel_category": "ACT",
     "uv_material_panel_category": "ACT",
+    "fbx_backend": "BLENDER",
     "show_export_axis_tooltip": true,
     "export_mode": "PARENT",
     "export_format": "FBX",
