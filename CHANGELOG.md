@@ -1,10 +1,28 @@
 # ACT: Game Asset Creation Toolset Changelog
 
-## Unreleased
+## Oleks ACT fork 2025.2.2 — 2026-12-11
 
-### New
+Unofficial fork release, based on upstream ACT 2025.2.1. See [release notes](docs/RELEASE_OLEKS_2025_2_2.md) and [upstream contribution plan](docs/UPSTREAM_CONTRIBUTIONS.md).
 
-* [Export Tools] Add optional Use Collection Instance Offset in By Collection mode for exports relative to the collection reference point. Supports combined and separate meshes; disabled by default.
+### Added
+* Optional Collection Instance Offset for By Collection (combined or separate meshes).
+* Optional Preserve Shared Meshes; strict compatible Geometry deduplication and scoped Collection Instance Material Repair.
+* Sync Instance Names for Selected, Scene and All File.
+* Opt-in private Blender 5.3 FBX writer for static Unity assets, with depth-independent baked-axis parent-space compensation.
+* Optional Clean Transforms: double-precision local reconstruction and tolerance-based cleanup for static Mesh/Empty transforms. Intentional off-grid coordinates are not forced to the grid.
+* Compact exporter selector; distinct Unity and Unity (Pre-Rotated) preparation and axis policies; original ACT scene defaults and preference persistence.
+* Existing file-wide material and node-group duplicate-cleanup tools, including verified comparison, inherited from the integrated working base. These are not part of the FBX validation.
+
+### Defaults and compatibility
+* Blender FBX remains default. Clean Transforms and per-object Log FBX Transforms default to off. Existing explicit preferences are preserved.
+* Original exporter, formats and target presets remain available. The private writer is experimental, Blender 5.3 static Unity only. No animation/rig support promised.
+* Texture-embedding, Reset Transforms and Data Block Users experimental branches are not included.
+* Version identifiers distinguish this fork from upstream; install ID remains unchanged for upgrades.
+
+### Verified
+* Owner tested Unity and restored Pre-Rotated workflows in Blender 5.3.1 / Unity 6.3 LTS. Both compared Pre-Rotated exports had 24 -> 11 geometries; ACT cleaned small transform errors while retaining off-grid coordinates. Three source groups remained split in both.
+* This release changes packaging metadata, notices and documentation only relative to the confirmed feature commit. Full runtime regression testing is not claimed.
+
 
 ## ACT 2025.2.1
 
