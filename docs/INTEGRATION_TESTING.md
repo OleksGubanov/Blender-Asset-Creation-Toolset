@@ -1,3 +1,5 @@
+> Historical test notes. The [2026.2.5 export guide](RELEASE_OLEKS_2026_2_5.md) describes current behavior and limits.
+
 # Personal ACT working build
 
 > **Latest checkpoint (2026-12-09): [WORKING_BUILD_CHECKPOINT.md](WORKING_BUILD_CHECKPOINT.md).** The tested personal build now includes three scoped Sync Instance Names operators in addition to the two export options. The owner verified the integrated Repair path and Selected/Scene renaming with 37 objects and four final Geometry records. The sections below preserve earlier integration history; use the checkpoint for current status and future upstream PR preparation.

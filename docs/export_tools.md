@@ -13,7 +13,13 @@ Batch Export Selected Objects to OBJ/FBX/GLTF for Unity, UE or Godot.
 * **By Parent** - Batch Objects by Parent (Each parent with children -> separate files)
 * **All-to-One** - Export All Selected Object into One file
 * **One-to-One** - Export Each Object into Individual file
-* By Collection - Batch Objects by Collection
+* **By Collection** groups the selection by collection. Each selected object must belong to one collection in the scene.
+
+## Geometry Nodes and linked meshes
+
+**Combine Instances** is enabled by default. Turn it off to export remaining Geometry Nodes instances as separate objects. **Preserve Shared Meshes** lets compatible copies use one FBX geometry record, including copies inside one **One-to-One** file. **Combine All Meshes** forces a joined group and temporarily disables both choices. The saved choices return when you turn it off.
+
+See the [option table and supported configurations](RELEASE_OLEKS_2026_2_5.md).
 
 ### Use Collection Instance Offset
 
@@ -29,8 +35,7 @@ Each export batch is translated by the negative of its collection's Instance Off
 * **Combine All Meshes off:** individual object origins and relative positions are retained.
 * **Combine All Meshes on:** the joined mesh's origin is set to the collection reference point and translated to the export origin.
 * A zero offset or a disabled option uses the original positioning behavior.
-* Collection grouping and selection are unchanged: ACT uses the first collection membership of each selected object.
-* The translation is temporary; the original scene is restored using ACT's existing undo workflow. Constraints or drivers that prevent the requested translation can cause the export to be cancelled rather than silently exporting incorrect positions.
+* ACT applies the offset to the temporary export group once. Source objects keep their original transforms.
 
 The default value can be set in **Preferences > Add-ons > ACT > Default Settings > Export Tools** (choose By Collection). Use **Copy Default Settings To Current Session** to apply it to the current scene. **Reset Preferences** restores the default value (off).
 
@@ -53,7 +58,7 @@ This profile supports Objects with Linked Data, more accurate for rigs, animatio
 
 #### "Unity (Pre-Rotated)" Export Profile
 
-This algorithm rotate geometry for each object 90 degrees by X Axis for correct axes in Unity. This algorithm doesn't require additional actions in Unity, but has some limitations (doesn't support multi-users, animations, etc.).
+With Apply Rotation enabled, ACT pre-rotates static geometry for Unity. Compatible linked meshes can still share geometry. See the table below for the importer setting.
 
 ### FBX Exporter (Oleks fork)
 
@@ -66,4 +71,4 @@ The new dropdown selects **Blender FBX** (original writer, default) or **ACT FBX
 | ACT FBX | Unity | Off (writer bakes axis basis) |
 | ACT FBX | Unity (Pre-Rotated) | Off (legacy preparation; writer does not bake again) |
 
-With ACT FBX selected, **Clean Transforms** optionally reconstructs eligible local transforms in float64 and removes small deviations near the position/rotation/scale grids. It does not modify source mesh data or force arbitrary coordinates to a grid. The tolerance is not a promise of exact floating-point arithmetic after import. Preserve Shared Meshes and Collection Instance Offset remain separate opt-in options. See [FBX_SHARED_MESHES.md](FBX_SHARED_MESHES.md) and [release notes](RELEASE_OLEKS_2025_2_2.md).
+With ACT FBX selected, **Clean Transforms** optionally reconstructs eligible local transforms in float64 and removes small deviations near the position/rotation/scale grids. It does not modify source mesh data or force arbitrary coordinates to a grid. The tolerance is not a promise of exact floating-point arithmetic after import. Preserve Shared Meshes and Collection Instance Offset remain separate opt-in options. See the [2026.2.5 release notes](RELEASE_OLEKS_2026_2_5.md).

@@ -47,8 +47,8 @@ def load_or_initialize_prefs():
 
 
 def copy_fbx_defaults(props, prefs, force=False):
-	"""Initialize new FBX settings in old scenes without overwriting saved values."""
-	for key in ("fbx_backend", "fbx_clean_transforms"):
+	"""Initialize new export settings in old scenes without overwriting saved values."""
+	for key in ("fbx_backend", "fbx_clean_transforms", "export_combine_instances"):
 		if force or not props.is_property_set(key):
 			setattr(props, key, getattr(prefs, key))
 

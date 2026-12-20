@@ -1,14 +1,15 @@
 # Blender Addon: ACT: Game Asset Creation Toolset
 
-> **Unofficial OleksGubanov fork — 2025.2.4 (2026-12-20).** Based on ACT 2025.2.1 by Ivan Vostrikov and contributors. Not an official ACT or Blender Foundation release. The original project remains [mrven/Blender-Asset-Creation-Toolset](https://github.com/mrven/Blender-Asset-Creation-Toolset).
+> **Unofficial OleksGubanov fork — 2026.2.5 (2026-12-20).** Based on ACT 2025.2.1 by Ivan Vostrikov and contributors. Not an official ACT or Blender Foundation release. The original project remains [mrven/Blender-Asset-Creation-Toolset](https://github.com/mrven/Blender-Asset-Creation-Toolset).
 
 ## Fork release
 
-- [Download Oleks_ACT_2025.2.4.zip](https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/raw/refs/tags/oleks-act-2025.2.4/release/Oleks_ACT_2025.2.4.zip) and select it in Blender under **Edit > Preferences > Add-ons > Install from Disk**.
-- Version 2025.2.4 fixes mirrored geometry flipping during export when the Mirror Object is also exported. You can keep **Apply Rotation** and **Combine All Meshes** enabled.
-- [Patch release notes](docs/RELEASE_OLEKS_2025_2_4.md) · [Original release notes and validation scope](docs/RELEASE_OLEKS_2025_2_2.md) · [Upstream contribution plan](docs/UPSTREAM_CONTRIBUTIONS.md).
+- [Download Oleks_ACT_2026.2.5.zip](https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/releases/download/oleks-act-2026.2.5/Oleks_ACT_2026.2.5.zip) and select it in Blender under **Edit > Preferences > Add-ons > Install from Disk**.
+- **Combine Instances** bakes Geometry Nodes instances per object by default. Turn it off for separate objects and enable **Preserve Shared Meshes** for compatible FBX geometry. **Combine All Meshes** takes priority.
+- Static export uses isolated copies and works with Global Undo disabled. **By Parent** now includes unselected descendants in modifier evaluation.
+- [Release notes, option table and limitations](docs/RELEASE_OLEKS_2026_2_5.md) · [Export Tools](docs/export_tools.md) · [Previous mirror fix](docs/RELEASE_OLEKS_2025_2_4.md).
 - [License and attribution notices](act_2025_2_1/NOTICE.md) · [GPL license](LICENSE) · [Bundled FBX provenance](act_2025_2_1/import_export/act_fbx/UPSTREAM.md).
-- The mirror fix was tested by exporting and reimporting static meshes in Blender 5.3.1. Blender FBX remains the default. ACT FBX and Clean Transforms are opt-in. Per-object transform logging is off by default.
+- FBX, GLB and OBJ export and reimport were tested in Blender 5.3.1. Blender FBX remains the default. ACT FBX and Clean Transforms are opt-in. Per-object transform logging is off by default.
 
 Report fork-specific bugs in this fork. The original project links, credits and documentation below are retained for attribution and upstream reference.
 

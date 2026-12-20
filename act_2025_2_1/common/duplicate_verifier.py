@@ -155,7 +155,9 @@ def _value(value, stack):
 
 
 def _rna(value, stack, skip=()):
-    pointer = value.as_pointer()
+    # An embedded RNA struct (e.g. ColorMapping.color_ramp) can start at
+    # its parent's address. A cycle repeats both the address and RNA type.
+    pointer = (value.as_pointer(), value.bl_rna.identifier)
     if pointer in stack or len(stack) > 32:
         raise Unverified("recursive or excessively deep RNA")
     stack.add(pointer)

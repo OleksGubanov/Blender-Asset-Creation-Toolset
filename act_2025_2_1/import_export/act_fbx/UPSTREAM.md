@@ -10,6 +10,7 @@ The five writer modules retain their original copyright and SPDX GPL-2.0-or-late
 The combined fork is distributed under GPL-3.0-or-later; see the repository and package LICENSE and bundled COPYING.txt (GPLv3). The original upstream GPLv2 text is also included as COPYING.GPL-2.0.txt. The upstream SPDX notices and their original or-later permissions remain intact.
 
 Local modifications:
+- 2026.2.5 adjusts the material slot warning in export_fbx_bin.py. Repeated registrations of the same material at the same index are valid for shared instances.
 - fbx_utils.py: replace recursive parent-basis compensation in ObjectWrapper.fbx_object_matrix with direct global_matrix multiplication.
 - __init__.py: retain only upstream bl_info and copyright/license notices. No Blender operator registration.
 - export_fbx_bin.py and fbx_utils.py: optional static Model local TRS cleanup, in double precision immediately before serialization.

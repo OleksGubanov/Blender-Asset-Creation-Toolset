@@ -1,6 +1,7 @@
 import bpy
 
-from . import operators, fbx_backend
+from . import operators, fbx_backend, export_plan
+from ..common.export_options import draw_mesh_options
 from ..common import utils as common_utils
 
 package_name = common_utils.get_package_name()
@@ -43,9 +44,7 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 			row.label(text="FBX Exporter:")
 			row.prop(act, "fbx_backend", text="", expand=False)
 
-			if route.error:
-				layout.label(text="ACT FBX supports Unity only", icon="ERROR")
-			elif route.backend == "ACT":
+			if route.backend == "ACT" and not route.error:
 				layout.box().prop(act, "fbx_clean_transforms")
 			elif route.target == "UNITY" and prefs.show_export_axis_tooltip:
 				box = layout.box()
@@ -91,20 +90,7 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 			row = layout.row()
 			row.prop(act, "use_collection_instance_offset")
 
-		row = layout.row()
-		row.prop(act, "delete_mats_before_export", text="Delete All Materials")
-
-		if act.export_mode != "INDIVIDUAL":
-			row = layout.row()
-			row.prop(act, "export_combine_meshes", text="Combine All Meshes")
-
-		row = layout.row()
-		row.prop(act, "triangulate_before_export", text="Triangulate Meshes")
-
-		if act.export_format == "FBX" and act.export_mode != "INDIVIDUAL":
-			row = layout.row()
-			row.enabled = not act.export_combine_meshes
-			row.prop(act, "fbx_preserve_shared_meshes")
+		draw_mesh_options(layout, act)
 
 		if act.export_mode == "ALL":
 			box = layout.box()
@@ -206,9 +192,14 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 			row.label(text="Export Path:")
 			row.prop(act, "export_path")
 
+		error = export_plan.settings_error(context, route)
+		if error:
+			import textwrap
+			for line in textwrap.wrap(error, 34):
+				layout.label(text=line, icon="ERROR")
 		row = layout.row()
+		row.enabled = not error
 		if act.export_format == "FBX":
-			row.enabled = not route.error
 			if route.target in {"UNITY_PRE_ROTATED", "UNITY"}:
 				row.operator(operators.ACTExport.bl_idname, text="Export FBX to Unity")
 			else:

@@ -4,70 +4,21 @@ from ..common import utils as common_utils
 from . import fbx_backend
 
 
-def export_model_with_offset(context, path, name, offset, shared_mesh_groups=None, shared_mesh_reports=None):
-	"""Translate selected objects in world space only for this export."""
-	objects = list(context.selected_objects)
-	selected = set(objects)
-
-	def has_selected_ancestor(obj):
-		parent = obj.parent
-		while parent is not None:
-			if parent in selected:
-				return True
-			parent = parent.parent
-		return False
-
-	# Moving a selected ancestor also moves its descendants, even through
-	# unselected intermediate parents. Translate only the selected roots.
-	context.view_layer.update()
-	world_matrices = {obj: obj.matrix_world.copy() for obj in objects}
-	roots = [obj for obj in objects if not has_selected_ancestor(obj)]
-	locations = {obj: obj.location.copy() for obj in roots}
-	try:
-		for obj in roots:
-			delta = -offset
-			if obj.parent is not None:
-				if obj.parent_type == "OBJECT":
-					parent_matrix = obj.parent.matrix_world @ obj.matrix_parent_inverse
-				else:
-					# Effective parent space for bone and vertex parenting.
-					parent_matrix = world_matrices[obj] @ obj.matrix_basis.inverted()
-				delta = parent_matrix.to_3x3().inverted() @ delta
-			obj.location = locations[obj] + delta
-		context.view_layer.update()
-
-		# Constraints or drivers can prevent the requested translation.
-		# Do not silently export an incorrectly positioned asset.
-		for obj, original in world_matrices.items():
-			expected = original.copy()
-			expected.translation = original.translation - offset
-			if any(abs(obj.matrix_world[i][j] - expected[i][j]) > 1e-4
-			       for i in range(4) for j in range(4)):
-				raise RuntimeError(f"Cannot apply Collection Instance Offset to {obj.name}")
-		status = export_model(path, name, shared_mesh_groups, shared_mesh_reports)
-		if "FINISHED" not in status:
-			raise RuntimeError(f"Exporter cancelled for {name}")
-		return status
-	finally:
-		for obj, location in locations.items():
-			obj.location = location
-		context.view_layer.update()
-
 # Export Model
-def export_model(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
+def export_model(path, name, shared_mesh_groups=None, shared_mesh_reports=None, *, static=False):
 	act = bpy.context.scene.act
 
 	if act.export_format == "FBX":
-		return export_fbx(path, name, shared_mesh_groups, shared_mesh_reports)
+		return export_fbx(path, name, shared_mesh_groups, shared_mesh_reports, static=static)
 
 	if act.export_format == "OBJ":
 		return export_obj(path, name)
 
 	if act.export_format == "GLTF":
-		return export_gltf(path, name)
+		return export_gltf(path, name, static=static)
 
 
-def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
+def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None, *, static=False):
 	act = bpy.context.scene.act
 	prefs = bpy.context.preferences.addons[common_utils.get_package_name()].preferences
 	route = fbx_backend.route_for_context(bpy.context)
@@ -120,6 +71,10 @@ def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 		export_fbx_params["use_armature_deform_only"] = act.export_only_deform_bones
 		export_fbx_params["colors_type"] = act.export_vc_color_space
 
+	if static:
+		export_fbx_params["bake_anim"] = False
+	elif any(getattr(obj.data, "shape_keys", None) for obj in bpy.context.selected_objects):
+		export_fbx_params["use_mesh_modifiers"] = False
 	if route.backend == "ACT":
 		export_params = export_fbx_params
 	else:
@@ -130,7 +85,7 @@ def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None):
 		from . import fbx_instance_material_repair as instance_repair
 		shared_mesh_groups, instance_plan, preparation_error = instance_repair.prepare_export(
 			bpy.context, shared_mesh_groups, effective_target=route.target)
-	print(f"[ACT FBX ROUTE] build=pre-rotation-ui-v1 backend={route.backend} "
+	print(f"[ACT FBX ROUTE] backend={route.backend} "
 	      f"requested={act.export_target_engine} effective={route.target} "
 	      f"clean={act.fbx_clean_transforms if route.backend == 'ACT' else False} "
 	      f"file={export_params['filepath']!r}")
@@ -227,7 +182,7 @@ def export_obj(path, name):
 		return bpy.ops.export_scene.obj(**export_params)
 
 
-def export_gltf(path, name):
+def export_gltf(path, name, *, static=False):
 	act = bpy.context.scene.act
 
 	export_gltf_params = dict(filepath=str(path + name + ".glb"),
@@ -237,7 +192,10 @@ def export_gltf(path, name):
 							  export_attributes=False,
 							  use_selection=True,
 							  export_extras=True,
-							  export_def_bones=False)
+							  export_def_bones=False,
+							  use_active_scene=True,
+							  export_apply=static,
+							  export_animations=not static)
 
 	if act.export_custom_options:
 		# Other Custom Options

@@ -21,31 +21,35 @@ class SceneProps(SimpleNamespace):
 
 class FBXDefaultsTests(unittest.TestCase):
     def setUp(self):
-        self.prefs = SimpleNamespace(fbx_backend="ACT", fbx_clean_transforms=True)
+        self.prefs = SimpleNamespace(fbx_backend="ACT", fbx_clean_transforms=True, export_combine_instances=True)
 
     def test_migration_preserves_old_preferences(self):
         props = SceneProps(initialized=True)
         copy_fbx_defaults(props, self.prefs)
         self.assertEqual(props.fbx_backend, "ACT")
         self.assertTrue(props.fbx_clean_transforms)
+        self.assertTrue(props.export_combine_instances)
 
     def test_saved_scene_values_are_retained(self):
-        props = SceneProps(fbx_backend="BLENDER", fbx_clean_transforms=False)
+        props = SceneProps(fbx_backend="BLENDER", fbx_clean_transforms=False, export_combine_instances=False)
         copy_fbx_defaults(props, self.prefs)
         self.assertEqual(props.fbx_backend, "BLENDER")
         self.assertFalse(props.fbx_clean_transforms)
+        self.assertFalse(props.export_combine_instances)
 
     def test_partial_migration(self):
         props = SceneProps(fbx_backend="BLENDER")
         copy_fbx_defaults(props, self.prefs)
         self.assertEqual(props.fbx_backend, "BLENDER")
         self.assertTrue(props.fbx_clean_transforms)
+        self.assertTrue(props.export_combine_instances)
 
     def test_copy_defaults_forces_update(self):
-        props = SceneProps(fbx_backend="BLENDER", fbx_clean_transforms=False)
+        props = SceneProps(fbx_backend="BLENDER", fbx_clean_transforms=False, export_combine_instances=False)
         copy_fbx_defaults(props, self.prefs, force=True)
         self.assertEqual(props.fbx_backend, "ACT")
         self.assertTrue(props.fbx_clean_transforms)
+        self.assertTrue(props.export_combine_instances)
 
 
 if __name__ == "__main__":

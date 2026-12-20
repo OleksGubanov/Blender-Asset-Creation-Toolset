@@ -26,6 +26,12 @@ assert mod.duplicate_base_name("Wall.abc") is None
 mat = bpy.data.materials.new("ACT_Test_Mat")
 mat.use_nodes = True
 shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+# Blender 5.3 resets the Subsurface IOR socket's enabled flag on copy
+# for Random Walk. Keep the conservative comparison of distinct sockets.
+raw = mat.copy()
+if any(a.enabled != b.enabled for a, b in zip(shader.inputs, raw.node_tree.nodes[shader.name].inputs)):
+    different(mat, raw)
+shader.subsurface_method = "RANDOM_WALK_SKIN"
 copy = mat.copy()
 equal(mat, copy)
 copy.node_tree.nodes[shader.name].location.x += 100
@@ -45,6 +51,9 @@ tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
 tex.image = bpy.data.images.new("ACT_Image", 8, 8)
 copy = mat.copy()
 equal(mat, copy)
+copy.node_tree.nodes[tex.name].color_mapping.color_ramp.elements[0].position = 0.15
+different(mat, copy)
+copy = mat.copy()
 copy.node_tree.nodes[tex.name].image = bpy.data.images.new("ACT_Other_Image", 8, 8)
 different(mat, copy)
 

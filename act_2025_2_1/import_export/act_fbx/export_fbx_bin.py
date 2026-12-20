@@ -3161,7 +3161,7 @@ def fbx_data_from_scene(scene, depsgraph, settings):
                 continue
             if ma not in mesh_material_indices.setdefault(me, {}):
                 mesh_material_indices[me][ma] = ob_mat_idx
-            else:
+            elif mesh_material_indices[me][ma] != ob_mat_idx:
                 print("WARNING: Cannot register a valid material index for '{}' from '{}' mesh, '{}' object. "
                       "Most likely, different objects using the same mesh, but different material slots layouts."
                       "".format(ma.name, me.name, ob_obj.name))

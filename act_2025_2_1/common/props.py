@@ -11,40 +11,6 @@ from bpy.props import (
 
 from .constants import *
 
-# region Update Functions
-def update_custom_forward_axis(_, context):
-	act = context.scene.act
-	if act.custom_export_forward_axis == act.custom_export_up_axis:
-		# Get Current item index
-		index = 0
-		for i in range(len(act.custom_export_axis_items)):
-			if act.custom_export_up_axis == act.custom_export_axis_items[i][0]:
-				index = i
-
-		if index < len(act.custom_export_axis_items) - 1:
-			index += 1
-		else:
-			index = 0
-		act.custom_export_up_axis = act.custom_export_axis_items[index][0]
-
-
-def update_custom_up_axis(_, context):
-	act = context.scene.act
-	if act.custom_export_forward_axis == act.custom_export_up_axis:
-		# Get Current item index
-		index = 0
-		for i in range(len(act.custom_export_axis_items)):
-			if act.custom_export_forward_axis == act.custom_export_axis_items[i][0]:
-				index = i
-
-		if index < len(act.custom_export_axis_items) - 1:
-			index += 1
-		else:
-			index = 0
-		act.custom_export_forward_axis = act.custom_export_axis_items[index][0]
-# endregion
-
-
 class ACTAddonProps(bpy.types.PropertyGroup):
 	initialized: BoolProperty(default=False)
 # region Palette props
@@ -71,8 +37,10 @@ class ACTAddonProps(bpy.types.PropertyGroup):
 	custom_export_path: BoolProperty(description="Custom Export Path")
 	delete_mats_before_export: BoolProperty(description="Delete Materials before Export")
 	triangulate_before_export: BoolProperty(description="Triangulate Meshes before Export")
+	export_combine_instances: BoolProperty(name="Combine Instances", default=True,
+		description="Bake remaining Geometry Nodes instances into one mesh per object. Disable for separate objects. Already realized geometry stays together")
 	fbx_preserve_shared_meshes: BoolProperty(name="Preserve Shared Meshes", default=False,
-		description="Share compatible linked FBX geometry and preserve individual materials. For static Unity By Collection exports, also repair missing instance material links. Incompatible geometry stays separate. Not used with Individual or Combine")
+		description="Share compatible linked meshes and repeated instance geometry within each FBX. Keep different results separate. Also repair supported Unity collection materials")
 	export_path: StringProperty(name="", description="Path for Export FBX", subtype="DIR_PATH")
 	#Custom Export Options props
 	export_custom_options: BoolProperty(description="Custom FBX Export Options")
@@ -97,10 +65,9 @@ class ACTAddonProps(bpy.types.PropertyGroup):
 	# Use Custom Forward/Up Axes
 	use_custom_export_axes: BoolProperty(name="", description="Set custom Forward/Up axes")
 	# Custom Forward Axis
-	custom_export_forward_axis: EnumProperty(name="", default="-Z", items=EXPORT_AXIS_ITEMS,
-	                                         update=update_custom_forward_axis)
+	custom_export_forward_axis: EnumProperty(name="", default="-Z", items=EXPORT_AXIS_ITEMS)
 	# Custom Up Axis
-	custom_export_up_axis: EnumProperty(name="", default="Y", items=EXPORT_AXIS_ITEMS, update=update_custom_up_axis)
+	custom_export_up_axis: EnumProperty(name="", default="Y", items=EXPORT_AXIS_ITEMS)
 # endregion
 # region Rename props
 	delete_prev_nums: BoolProperty(description="Delete Previous Numbers from Object Names", default=True)

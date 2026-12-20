@@ -1,5 +1,14 @@
 # ACT: Game Asset Creation Toolset Changelog
 
+## Oleks ACT fork 2026.2.5 — 2026-12-20
+
+* Added **Combine Instances** with per-object baking enabled by default. Split remaining instances into objects and optionally share their compatible geometry in FBX.
+* Evaluate static groups before applying transforms, including descendants selected through **By Parent**. Build each file from temporary copies and preserve the source scene with Global Undo disabled.
+* Block incompatible export options and ambiguous output names. A failed writer leaves existing files intact.
+* Fixed a false recursion warning in duplicate checks for image texture color ramps and a repeated-slot warning in ACT FBX.
+
+See the [settings table, installation and compatibility notes](docs/RELEASE_OLEKS_2026_2_5.md).
+
 ## Oleks ACT fork 2025.2.4 — 2026-12-20
 
 ### Fixed

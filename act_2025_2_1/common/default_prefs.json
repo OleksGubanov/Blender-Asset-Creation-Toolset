@@ -51,6 +51,7 @@
     "export_tangent_space": false,
     "export_smoothing": "OFF",
     "export_custom_props": true,
+    "export_combine_instances": true,
     "export_combine_meshes": false,
     "export_only_deform_bones": false,
     "export_add_leaf_bones": false,

@@ -1,3 +1,5 @@
+> Historical test notes. The [2026.2.5 export guide](RELEASE_OLEKS_2026_2_5.md) describes current behavior and limits.
+
 # ACT - Preserve Shared Meshes (experimental)
 
 ## Goal and evidence
