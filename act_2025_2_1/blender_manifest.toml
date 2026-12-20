@@ -1,8 +1,8 @@
-# Unofficial fork release, modified 2026-12-11. Original ACT: Ivan Vostrikov and contributors.
+# Unofficial fork release, modified 2026-12-20. Original ACT: Ivan Vostrikov and contributors.
 schema_version = "1.0.0"
 
 id = "act_game_asset_creation_toolset"
-version = "2025.2.3"
+version = "2025.2.4"
 name = "ACT: Game Asset Creation Toolset (Oleks Fork)"
 tagline = "Tools for easy create and export low-poly game assets"
 maintainer = "OleksGubanov (fork maintainer)"

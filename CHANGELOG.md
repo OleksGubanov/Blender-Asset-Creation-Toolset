@@ -1,5 +1,12 @@
 # ACT: Game Asset Creation Toolset Changelog
 
+## Oleks ACT fork 2025.2.4 — 2026-12-20
+
+### Fixed
+* Preserve the mirror plane when an exported mesh references another selected object. ACT now applies modifiers across the selection before changing any object's export axes. This fixes flipped geometry with Unity (Pre-Rotated) and Apply Rotation, with or without Combine All Meshes.
+
+See the [release notes](docs/RELEASE_OLEKS_2025_2_4.md).
+
 ## Oleks ACT fork 2025.2.3 — 2026-12-11
 
 ### Fixed

@@ -138,13 +138,14 @@ class ACTExport(bpy.types.Operator):
 
 		bpy.ops.object.select_all(action="DESELECT")
 
-		# Preparing transforms
+		# Bake modifiers before changing the local axes of any reference object.
+		# A Mirror on a later mesh may depend on an earlier mesh's transform.
 		for obj in current_selected_obj:
-			obj.select_set(True)
-			context.view_layer.objects.active = obj
-
 			if obj.type == "EMPTY":
 				continue
+
+			obj.select_set(True)
+			context.view_layer.objects.active = obj
 
 			# Remove all materials (optional)
 			if act.delete_mats_before_export:
@@ -177,6 +178,16 @@ class ACTExport(bpy.types.Operator):
 						bpy.ops.object.modifier_remove(modifier=modifier.name)
 			else:
 				bpy.ops.object.convert(target="MESH")
+
+			obj.select_set(False)
+
+		# All meshes are ready for the export transforms.
+		for obj in current_selected_obj:
+			if obj.type == "EMPTY":
+				continue
+
+			obj.select_set(True)
+			context.view_layer.objects.active = obj
 
 			# Apply Scale and Rotation for UNITY Export or GLTF
 			# Processing only objects without linked data
