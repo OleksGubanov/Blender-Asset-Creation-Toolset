@@ -8,7 +8,7 @@ ACT now applies modifiers across the selection before applying export transforms
 
 ## Installation
 
-Download [Oleks_ACT_2025.2.4.zip](https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/releases/download/oleks-act-2025.2.4/Oleks_ACT_2025.2.4.zip). In Blender, open **Edit > Preferences > Add-ons > Install from Disk** and select the ZIP. The extension ID, preferences and default exporter are unchanged from [2025.2.3](https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/releases/tag/oleks-act-2025.2.3).
+Download [Oleks_ACT_2025.2.4.zip](https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/raw/refs/tags/oleks-act-2025.2.4/release/Oleks_ACT_2025.2.4.zip). In Blender, open **Edit > Preferences > Add-ons > Install from Disk** and select the ZIP. The extension ID, preferences and default exporter are unchanged from [2025.2.3](https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/releases/tag/oleks-act-2025.2.3).
 
 ## Verification
 

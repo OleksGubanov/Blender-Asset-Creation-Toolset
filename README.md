@@ -4,7 +4,7 @@
 
 ## Fork release
 
-- [Download Oleks_ACT_2025.2.4.zip](https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/releases/download/oleks-act-2025.2.4/Oleks_ACT_2025.2.4.zip) and select it in Blender under **Edit > Preferences > Add-ons > Install from Disk**.
+- [Download Oleks_ACT_2025.2.4.zip](https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/raw/refs/tags/oleks-act-2025.2.4/release/Oleks_ACT_2025.2.4.zip) and select it in Blender under **Edit > Preferences > Add-ons > Install from Disk**.
 - Version 2025.2.4 fixes mirrored geometry flipping during export when the Mirror Object is also exported. You can keep **Apply Rotation** and **Combine All Meshes** enabled.
 - [Patch release notes](docs/RELEASE_OLEKS_2025_2_4.md) · [Original release notes and validation scope](docs/RELEASE_OLEKS_2025_2_2.md) · [Upstream contribution plan](docs/UPSTREAM_CONTRIBUTIONS.md).
 - [License and attribution notices](act_2025_2_1/NOTICE.md) · [GPL license](LICENSE) · [Bundled FBX provenance](act_2025_2_1/import_export/act_fbx/UPSTREAM.md).
