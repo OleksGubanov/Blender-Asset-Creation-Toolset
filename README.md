@@ -2,6 +2,24 @@
 
 > **Unofficial OleksGubanov fork — 2026.2.5 (2026-12-20).** Based on ACT 2025.2.1 by Ivan Vostrikov and contributors. Not an official ACT or Blender Foundation release. The original project remains [mrven/Blender-Asset-Creation-Toolset](https://github.com/mrven/Blender-Asset-Creation-Toolset).
 
+## Rotation and axis conversion test branch
+
+[Install the experimental ZIP](release/test/Oleks_ACT_2026.2.6-test.1.zip) via **Preferences → Add-ons → Install from Disk**.
+
+For a wall facing backwards in the working scene, choose **One-to-One**, **FBX**, **Unity**, **ACT**, **Object Rotation → Clear** and enable **Axis Conversion**. Enable **Apply Location** to export at the origin. With this ACT Unity preset leave Bake Axis Conversion off in Unity.
+
+| Object Rotation | Static export behavior |
+| --- | --- |
+| Keep | Preserve rotation on the exported transform when the format supports it. |
+| Apply | Bake rotation into geometry. This matches the previous Apply Rotation option. |
+| Clear | Discard each export root's rotation around its own origin before axis conversion. Descendants keep their local arrangement. |
+
+**Axis Conversion** is independent of Object Rotation. Leave it on to use the engine preset, supported custom axes or glTF Y-up. Turning it off keeps Blender axes (+Y forward, Z up) and keeps the format's unit settings. A Z-up GLB can appear tilted in a viewer expecting glTF Y-up. OBJ stores final vertex positions for both Keep and Apply.
+
+One-to-One treats each selected object as a root. By Parent resets the assembly root. By Collection and All-to-One clear each top-level member separately, including when combining meshes. Geometry Nodes instances retain their internal transforms. Modifiers are evaluated in the working scene before the reset. For rigs, animation, constraints and shape keys use the supported native route with Keep. Existing scenes retain their previous Apply or Keep setting and default to axis conversion on.
+
+Run the regression with `blender -b --factory-startup --python-exit-code 1 -P tests/blender_smoke_rotation_axes.py`. The test extension replaces the stable extension under the same ID. The download below is the stable build.
+
 ## Fork release
 
 - [Download Oleks_ACT_2026.2.5.zip](https://github.com/OleksGubanov/Blender-Asset-Creation-Toolset/releases/download/oleks-act-2026.2.5/Oleks_ACT_2026.2.5.zip) and select it in Blender under **Edit > Preferences > Add-ons > Install from Disk**.

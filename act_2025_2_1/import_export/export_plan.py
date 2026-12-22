@@ -33,9 +33,9 @@ def settings_error(context, route):
     if route.backend == "ACT" and bpy.app.version[:2] != (5, 3):
         return "ACT FBX requires Blender 5.3. Select Blender FBX"
     if act.export_custom_options and act.export_format in {"FBX", "OBJ"}:
-        if route.backend == "ACT" and (act.use_custom_export_axes or act.use_custom_export_scale):
+        if route.backend == "ACT" and ((act.convert_axes and act.use_custom_export_axes) or act.use_custom_export_scale):
             return "Disable custom axes and scale for ACT FBX"
-        if act.use_custom_export_axes and act.custom_export_forward_axis[-1:] == act.custom_export_up_axis[-1:]:
+        if act.convert_axes and act.use_custom_export_axes and act.custom_export_forward_axis[-1:] == act.custom_export_up_axis[-1:]:
             return "Choose different Forward and Up axes"
     if act.export_mode == "ALL" and act.set_custom_fbx_name and not act.custom_fbx_name.strip():
         return "Enter a custom file name"
@@ -110,10 +110,10 @@ def object_error(obj, act, route, options):
         return f"{obj.name} requires Make Instances Real before export"
     if needs_native(obj) and (
             route.backend == "ACT" or act.export_format == "OBJ" or act.export_mode != "ALL"
-            or options.join or options.share or act.apply_rot or act.apply_scale
+            or options.join or options.share or act.object_rotation != "KEEP" or act.apply_scale
             or act.delete_mats_before_export or act.triangulate_before_export):
         return (f"{obj.name} has animation, a rig, constraints or shape keys. Use Blender FBX "
-                "or GLTF All-to-One with Apply, Combine All, Preserve, Delete and Triangulate off")
+                "or GLTF All-to-One with Rotation Keep and Scale, Combine All, Preserve, Delete and Triangulate off")
     return ""
 
 

@@ -34,6 +34,8 @@
     "gltf_export_image_format": "AUTO",
     "gltf_export_attributes": false,
     "apply_rot": true,
+    "clear_rotation": false,
+    "convert_axes": true,
     "apply_rot_rotated": true,
     "apply_scale": true,
     "apply_loc": true,

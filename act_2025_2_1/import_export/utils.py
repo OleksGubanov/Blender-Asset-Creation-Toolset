@@ -71,6 +71,9 @@ def export_fbx(path, name, shared_mesh_groups=None, shared_mesh_reports=None, *,
 		export_fbx_params["use_armature_deform_only"] = act.export_only_deform_bones
 		export_fbx_params["colors_type"] = act.export_vc_color_space
 
+	if not act.convert_axes:
+		export_fbx_params.update(axis_forward="Y", axis_up="Z", use_space_transform=False)
+
 	if static:
 		export_fbx_params["bake_anim"] = False
 	elif any(getattr(obj.data, "shape_keys", None) for obj in bpy.context.selected_objects):
@@ -173,10 +176,14 @@ def export_obj(path, name):
 			export_obj_params["group_by_material"] = act.obj_separate_by_materials
 
 	if version >= (4, 0, 0):
+		if not act.convert_axes:
+			export_obj_params.update(forward_axis="Y", up_axis="Z")
 		allowed_args = bpy.ops.wm.obj_export.get_rna_type().properties.keys()
 		export_params = {k: v for k, v in export_obj_params.items() if k in allowed_args}
 		return bpy.ops.wm.obj_export(**export_params)
 	else:
+		if not act.convert_axes:
+			export_obj_params.update(axis_forward="Y", axis_up="Z")
 		allowed_args = bpy.ops.export_scene.obj.get_rna_type().properties.keys()
 		export_params = {k: v for k, v in export_obj_params.items() if k in allowed_args}
 		return bpy.ops.export_scene.obj(**export_params)
@@ -194,6 +201,7 @@ def export_gltf(path, name, *, static=False):
 							  export_extras=True,
 							  export_def_bones=False,
 							  use_active_scene=True,
+							  export_yup=act.convert_axes,
 							  export_apply=static,
 							  export_animations=not static)
 

@@ -114,9 +114,12 @@ class Builder:
         self.families = {} if options.share else None
         self.names = {}
         self.used_names = {}
-        self.rotate = act.export_format != "OBJ" and act.apply_rot
+        self.rotate = act.object_rotation == "APPLY"
         self.scale = act.export_format != "OBJ" and act.apply_scale
-        self.pre = act.export_format == "FBX" and act.export_target_engine != "UNITY"
+        self.pre = act.convert_axes and act.export_format == "FBX" and act.export_target_engine != "UNITY"
+        # Clear removes the original rotation in the snapshot. Normalize each
+        # root again for signed scales and the target's pre-rotation only.
+        self.clear = act.object_rotation == "CLEAR"
         if self.pre and act.export_mode == "PARENT" and not act.apply_rot_rotated:
             if any(snapshots[o].local.to_quaternion().angle > 0.017 for o in batch.members):
                 self.rotate = False
@@ -198,7 +201,8 @@ class Builder:
             local = snap.world.copy()
             local.translation -= self.offset
         apply = source.type != "EMPTY"
-        target, bake = decompose(checked(local, source.name), apply and self.rotate,
+        rotate = self.rotate or (self.clear and parent is None)
+        target, bake = decompose(checked(local, source.name), apply and rotate,
                                  apply and self.scale, self.pre and parent is None)
         if source.instance_type == "COLLECTION" and not bake.is_identity:
             if any(abs(bake[i][j] - int(i == j)) > 1e-5 for i in range(3) for j in range(3)):
@@ -224,7 +228,7 @@ class Builder:
         if self.act.export_mode == "COLLECTION":
             anchor.translation = Vector()
             name = self.batch.name
-        target, _ = decompose(anchor, self.rotate, self.scale, self.pre)
+        target, _ = decompose(anchor, self.rotate or self.clear, self.scale, self.pre)
         inverse = target.to_3x3().inverted()
         parts = []
         for obj in self.batch.members:

@@ -9,6 +9,7 @@ from bpy.props import (
 from . import utils
 from . import config_json
 from .constants import *
+from .export_options import ROTATION_ITEMS, get_rotation, set_rotation, draw_rotation_options
 
 PANELS_TO_UPDATE = {
 	"VIEW3D_PT_act_support_panel": "view3d_support_panel_category",
@@ -218,6 +219,11 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 	gltf_export_image_format: EnumProperty(name="", items=GLTF_IMAGE_FORMAT_ITEMS, update=update_save_config)
 	gltf_export_attributes: BoolProperty(name="", update=update_save_config)
 	apply_rot: BoolProperty(name="", default=True, update=update_save_config)
+	clear_rotation: BoolProperty(default=False, options={"HIDDEN"}, update=update_save_config)
+	object_rotation: EnumProperty(name="Object Rotation", items=ROTATION_ITEMS,
+		get=get_rotation, set=set_rotation, options={"SKIP_SAVE"})
+	convert_axes: BoolProperty(name="Axis Conversion", default=True,
+		description="Use the target or custom axes. Disable to keep Blender axes without changing units", update=update_save_config)
 	apply_rot_rotated: BoolProperty(name="", default=True, update=update_save_config)
 	apply_scale: BoolProperty(name="", default=True, update=update_save_config)
 	apply_loc: BoolProperty(name="", default=True, update=update_save_config)
@@ -392,14 +398,11 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 			if self.export_mode == "COLLECTION":
 				row = box.row(align=True)
 				row.prop(self, "use_collection_instance_offset")
+			draw_rotation_options(box, self)
 			if not (self.export_format == "OBJ" and self.export_mode in {"ALL", "COLLECTION"}):
 				row = box.row(align=True)
 				row.label(text="Apply")
 				if self.export_format in {"FBX", "GLTF"}:
-					if self.apply_rot:
-						row.prop(self, "apply_rot", text="Rotation", icon="CHECKBOX_HLT")
-					else:
-						row.prop(self, "apply_rot", text="Rotation", icon="CHECKBOX_DEHLT")
 					if self.apply_scale:
 						row.prop(self, "apply_scale", text="Scale", icon="CHECKBOX_HLT")
 					else:
@@ -410,7 +413,7 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 					else:
 						row.prop(self, "apply_loc", text="Location", icon="CHECKBOX_DEHLT")
 				if self.export_format == "FBX":
-					if self.apply_rot and self.export_mode == "PARENT" and self.export_target_engine != "UNITY":
+					if self.convert_axes and self.object_rotation == "APPLY" and self.export_mode == "PARENT" and self.export_target_engine != "UNITY":
 						row = box.row(align=True)
 						row.label(text="Apply for Rotated Objects")
 						row.prop(self, "apply_rot_rotated")
@@ -469,9 +472,10 @@ class ACTAddonPreferences(bpy.types.AddonPreferences):
 						row.label(text="      Scale")
 						row.prop(self, "custom_export_scale_value")
 					row = local_box.row(align=True)
+					row.enabled = self.convert_axes
 					row.label(text="    Use Custom Axes")
 					row.prop(self, "use_custom_export_axes")
-					if self.use_custom_export_axes:
+					if self.convert_axes and self.use_custom_export_axes:
 						row = local_box.row(align=True)
 						row.label(text="      Forward")
 						row.prop(self, "custom_export_forward_axis", expand=False)

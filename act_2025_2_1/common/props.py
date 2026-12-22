@@ -10,6 +10,7 @@ from bpy.props import (
 )
 
 from .constants import *
+from .export_options import ROTATION_ITEMS, get_rotation, set_rotation, draw_rotation_options
 
 class ACTAddonProps(bpy.types.PropertyGroup):
 	initialized: BoolProperty(default=False)
@@ -28,6 +29,11 @@ class ACTAddonProps(bpy.types.PropertyGroup):
 	gltf_export_image_format: EnumProperty(name="", items=GLTF_IMAGE_FORMAT_ITEMS)
 	gltf_export_attributes: BoolProperty(name="", description="Export Attributes")
 	apply_rot: BoolProperty(description="Apply Rotation for Exported Models", default=True)
+	clear_rotation: BoolProperty(default=False, options={"HIDDEN"})
+	object_rotation: EnumProperty(name="Object Rotation", items=ROTATION_ITEMS,
+		get=get_rotation, set=set_rotation, options={"SKIP_SAVE"})
+	convert_axes: BoolProperty(name="Axis Conversion", default=True,
+		description="Use the target or custom axes. Disable to keep Blender axes without changing units")
 	apply_rot_rotated: BoolProperty(description="Apply Rotation for Objects with not 0,0,0 rotation", default=True)
 	apply_scale: BoolProperty(description="Apply Scale for Exported Models", default=True)
 	apply_loc: BoolProperty(description="Apply Location for Exported Models", default=True)

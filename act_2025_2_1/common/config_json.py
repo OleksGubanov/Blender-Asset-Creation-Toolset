@@ -19,7 +19,7 @@ def save_addon_prefs():
 	data = {}
 	for prop in prefs.bl_rna.properties:
 		key = prop.identifier
-		if key == "rna_type":
+		if key in {"rna_type", "object_rotation"}:
 			continue
 		value = getattr(prefs, key)
 		data[key] = value
@@ -78,6 +78,8 @@ def copy_prefs_to_props(force = False):
 		props.gltf_export_image_format = prefs.gltf_export_image_format
 		props.gltf_export_attributes = prefs.gltf_export_attributes
 		props.apply_rot = prefs.apply_rot
+		props.clear_rotation = prefs.clear_rotation
+		props.convert_axes = prefs.convert_axes
 		props.apply_rot_rotated = prefs.apply_rot_rotated
 		props.apply_scale = prefs.apply_scale
 		props.apply_loc = prefs.apply_loc

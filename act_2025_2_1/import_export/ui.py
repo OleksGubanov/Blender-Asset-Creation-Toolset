@@ -1,7 +1,7 @@
 import bpy
 
 from . import operators, fbx_backend, export_plan
-from ..common.export_options import draw_mesh_options
+from ..common.export_options import draw_mesh_options, draw_rotation_options
 from ..common import utils as common_utils
 
 package_name = common_utils.get_package_name()
@@ -46,18 +46,19 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 
 			if route.backend == "ACT" and not route.error:
 				layout.box().prop(act, "fbx_clean_transforms")
-			elif route.target == "UNITY" and prefs.show_export_axis_tooltip:
+			elif route.target == "UNITY" and act.convert_axes and prefs.show_export_axis_tooltip:
 				box = layout.box()
 				box.label(text='Set "Bake Axis Conversion"', icon="INFO")
 				box.label(text="options in Unity to correct axes")
 
-			if route.target == "UNREAL" and prefs.show_export_axis_tooltip and not route.error:
+			if route.target == "UNREAL" and act.convert_axes and prefs.show_export_axis_tooltip and not route.error:
 				box = layout.box()
 				row = box.row()
 				row.label(text='Set "Force Front X Axis"', icon="INFO")
 				row = box.row()
 				row.label(text="options in UE to correct axes")
 
+		draw_rotation_options(layout, act)
 		if not (act.export_format == "OBJ" and act.export_mode in {"ALL", "COLLECTION"}):
 			# Apply Transforms
 			box = layout.box()
@@ -66,10 +67,6 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 
 			row = box.row(align=True)
 			if act.export_format in {"FBX", "GLTF"}:
-				if act.apply_rot:
-					row.prop(act, "apply_rot", text="Rotation", icon="CHECKBOX_HLT")
-				else:
-					row.prop(act, "apply_rot", text="Rotation", icon="CHECKBOX_DEHLT")
 				if act.apply_scale:
 					row.prop(act, "apply_scale", text="Scale", icon="CHECKBOX_HLT")
 				else:
@@ -82,7 +79,7 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 					row.prop(act, "apply_loc", text="Location", icon="CHECKBOX_DEHLT")
 
 			if act.export_format == "FBX":
-				if act.apply_rot and act.export_mode == "PARENT" and route.target != "UNITY":
+				if act.convert_axes and act.object_rotation == "APPLY" and act.export_mode == "PARENT" and route.target != "UNITY":
 					row = box.row()
 					row.prop(act, "apply_rot_rotated", text="Apply for Rotated Objects")
 
@@ -152,9 +149,10 @@ class VIEW3D_PT_act_import_export_tools_panel(bpy.types.Panel):
 					row = box.row(align=True)
 					row.prop(act, "custom_export_scale_value", text="Scale")
 				row = box.row(align=True)
+				row.enabled = act.convert_axes
 				row.label(text="Use Custom Axes")
 				row.prop(act, "use_custom_export_axes")
-				if act.use_custom_export_axes:
+				if act.convert_axes and act.use_custom_export_axes:
 					row = box.row(align=True)
 					row.label(text=" Forward")
 					row.prop(act, "custom_export_forward_axis", expand=False)

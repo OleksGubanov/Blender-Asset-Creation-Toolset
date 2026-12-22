@@ -177,6 +177,42 @@ class Reader:
         return pieces
 
 
+def clear_root_rotations(batch, snapshots, graph):
+    """Rebuild world transforms from unrotated roots and unchanged child locals.
+
+    Work on evaluated snapshots only. In Individual mode even a parented
+    selection is a standalone world-space root. Join consumes these same
+    world matrices, so its result matches the separate-object path.
+    """
+    members = set(batch.members)
+    done = set()
+
+    def visit(source):
+        snap = snapshots[source]
+        if source not in done:
+            if source.parent in members:
+                snap.world = visit(source.parent) @ snap.local
+            else:
+                if source.parent:
+                    # External parents aren't exported. Use the flattened world scale.
+                    scale = snap.world.decompose()[2]
+                else:
+                    # Matrix.decompose alone loses which individual axes were mirrored.
+                    obj = source.evaluated_get(graph)
+                    scale = obj.scale * obj.delta_scale
+                snap.world = Matrix.LocRotScale(snap.world.translation, None, scale)
+                snap.local = snap.world.copy()
+            done.add(source)
+        return snap.world
+
+    for source in batch.members:
+        visit(source)
+
+
 def capture(context, batches, own, share):
     reader = Reader(context, own, share)
-    return {obj: reader.read(obj) for batch in batches for obj in batch.members}
+    snapshots = {obj: reader.read(obj) for batch in batches for obj in batch.members}
+    if context.scene.act.object_rotation == "CLEAR":
+        for batch in batches:
+            clear_root_rotations(batch, snapshots, reader.graph)
+    return snapshots
